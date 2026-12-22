@@ -20,6 +20,7 @@ Route::post('/pc-builder/add-to-cart', [PcBuilderController::class, 'addToCart']
 
 Route::prefix('cart')->name('cart.')->group(function (): void {
     Route::get('/', [CartController::class, 'index'])->name('index');
+    Route::get('/summary', [CartController::class, 'summary'])->name('summary');
     Route::post('/add', [CartController::class, 'add'])->name('add');
     Route::patch('/{product}', [CartController::class, 'update'])->name('update');
     Route::delete('/{product}', [CartController::class, 'remove'])->name('remove');

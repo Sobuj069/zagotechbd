@@ -126,4 +126,48 @@ class CartService
     {
         session()->forget(self::SESSION_KEY);
     }
+
+    /**
+     * @return array{
+     *     count: int,
+     *     subtotal: float,
+     *     shipping: float,
+     *     total: float,
+     *     items: array<int, array{
+     *         id: int,
+     *         name: string,
+     *         url: string,
+     *         sku: string,
+     *         price: float,
+     *         quantity: int,
+     *         stock: int,
+     *         line_total: float,
+     *         thumbnail: ?string
+     *     }>
+     * }
+     */
+    public function toArray(): array
+    {
+        $items = $this->items();
+        $subtotal = (float) $items->sum('line_total');
+        $shipping = $this->shippingCost('Dhaka');
+
+        return [
+            'count' => (int) $items->sum('quantity'),
+            'subtotal' => $subtotal,
+            'shipping' => $shipping,
+            'total' => $subtotal + $shipping,
+            'items' => $items->map(fn (array $item): array => [
+                'id' => $item['product']->id,
+                'name' => $item['product']->name,
+                'url' => route('product.show', $item['product']),
+                'sku' => $item['product']->sku,
+                'price' => (float) $item['product']->price,
+                'quantity' => $item['quantity'],
+                'stock' => $item['product']->stock,
+                'line_total' => (float) $item['line_total'],
+                'thumbnail' => $item['product']->thumbnailUrl(),
+            ])->values()->all(),
+        ];
+    }
 }

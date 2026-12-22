@@ -154,6 +154,32 @@ class TechShopTest extends TestCase
             ->assertSee('Samsung 990 PRO 2TB');
     }
 
+    public function test_cart_drawer_json_endpoints_add_update_and_remove_items(): void
+    {
+        $product = Product::factory()->create(['price' => 15000, 'stock' => 4]);
+
+        $this->postJson(route('cart.add'), [
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ])
+            ->assertOk()
+            ->assertJsonPath('cart.count', 1)
+            ->assertJsonPath('cart.subtotal', 15000);
+
+        $this->patchJson(route('cart.update', $product), ['quantity' => 2])
+            ->assertOk()
+            ->assertJsonPath('cart.count', 2)
+            ->assertJsonPath('cart.subtotal', 30000);
+
+        $this->getJson(route('cart.summary'))
+            ->assertOk()
+            ->assertJsonPath('cart.count', 2);
+
+        $this->deleteJson(route('cart.remove', $product))
+            ->assertOk()
+            ->assertJsonPath('cart.count', 0);
+    }
+
     public function test_filament_admin_access_is_restricted_to_admins(): void
     {
         $this->get('/admin')->assertRedirect('/admin/login');

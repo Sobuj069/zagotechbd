@@ -3,151 +3,523 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Zagotechbd — Trusted Computer & Tech Shop in Bangladesh')</title>
     <meta name="description" content="@yield('meta_description', 'Shop laptops, desktop PCs, smartphones, 4K monitors, audio, peripherals, and PC components with official warranty and 64-district delivery across Bangladesh.')">
+    @php
+        $initialCart = app(\App\Services\CartService::class)->toArray();
+        $navCategories = \App\Models\Category::query()
+            ->active()
+            ->with(['products' => fn ($q) => $q->active()->with('brand:id,name,slug')->select('id', 'category_id', 'brand_id')])
+            ->orderBy('sort_order')
+            ->get();
+    @endphp
+    <script>
+        window.__INITIAL_CART__ = @json($initialCart);
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-[#F2F2F2] text-neutral-900 antialiased flex flex-col min-h-screen font-sans">
-    @php
-        $cartCount = app(\App\Services\CartService::class)->count();
-        $navCategories = \App\Models\Category::query()->active()->orderBy('sort_order')->get();
-    @endphp
-
-    {{-- 3-Tier Pure Black Sticky Header (Ryans Computers Inspired) --}}
+<body x-data class="bg-[#F2F2F2] text-neutral-900 antialiased flex flex-col min-h-screen font-sans pb-14 md:pb-0">
+    {{-- Sticky Pure Black Header (Desktop 3-Tier + Ryans Mobile Single-Row) --}}
     <header class="sticky top-0 z-40 bg-black text-white shadow-md">
-        {{-- Tier 1: Top Utility Bar --}}
-        <div class="border-b border-neutral-800/90 text-[11px] text-neutral-300">
-            <div class="max-w-[1380px] mx-auto px-3 sm:px-5 h-9 flex items-center justify-between gap-4">
-                <div class="flex items-center gap-4 overflow-x-auto no-scrollbar">
-                    <a href="tel:09612000810" class="inline-flex items-center gap-1.5 whitespace-nowrap hover:text-[#72BF44] transition">
-                        <span class="w-4 h-4 rounded-full bg-neutral-800 text-[#72BF44] inline-flex items-center justify-center">
-                            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                        </span>
-                        <span class="font-medium text-white">09612-000810</span>
-                    </a>
-                    <a href="mailto:support@zagotechbd.com" class="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap hover:text-[#72BF44] transition">
-                        <span class="w-4 h-4 rounded-full bg-neutral-800 text-[#72BF44] inline-flex items-center justify-center">
-                            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                        </span>
-                        <span>support@zagotechbd.com</span>
-                    </a>
-                </div>
-                <div class="flex items-center gap-4 shrink-0">
-                    <a href="{{ route('order.track') }}" class="hidden md:inline-flex items-center gap-1 hover:text-[#72BF44] transition">
-                        <svg class="w-3.5 h-3.5 text-[#72BF44]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>Customer Service</span>
-                    </a>
-                    <a href="{{ route('shop.index', ['sort' => 'featured']) }}" class="inline-flex items-center gap-1 hover:text-[#FFD700] transition">
-                        <svg class="w-3.5 h-3.5 text-[#FFD700]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
-                        <span>Offer</span>
-                    </a>
-                    <a href="{{ route('shop.index', ['sort' => 'latest']) }}" class="inline-flex items-center gap-1 text-[#FFD700] hover:text-white transition font-medium">
-                        <span>New Arrival</span>
-                    </a>
-                    <a href="{{ url('/admin') }}" class="hidden sm:inline-flex items-center gap-1 text-[#72BF44] hover:text-white transition font-medium">
-                        <span>Admin</span>
-                    </a>
+        {{-- Mobile Header Bar (md:hidden — Ryans Mobile Style) --}}
+        <div class="md:hidden">
+            <div class="px-3 h-13 flex items-center justify-between gap-2">
+                {{-- Left: Hamburger Button for Off-Canvas Category Drawer --}}
+                <button
+                    type="button"
+                    @click="$store.shop.openMenu()"
+                    aria-label="Open category menu"
+                    class="p-1.5 -ml-1 text-white hover:text-[#72BF44] transition cursor-pointer"
+                >
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+
+                {{-- Center: ZAGOTECHBD Wordmark + BD Flag --}}
+                <a href="{{ route('home') }}" class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-lg font-extrabold italic tracking-tight text-[#72BF44]">ZAGOTECHBD</span>
+                    <svg class="w-5 h-3.5 rounded-[2px] shrink-0" viewBox="0 0 20 14" aria-label="Bangladesh">
+                        <rect width="20" height="14" fill="#006A4E"/>
+                        <circle cx="9" cy="7" r="4" fill="#F42A41"/>
+                    </svg>
+                </a>
+
+                {{-- Right: Search Toggle + Cart Drawer Trigger --}}
+                <div class="flex items-center gap-1.5">
+                    <button
+                        type="button"
+                        @click="$store.shop.toggleSearch()"
+                        aria-label="Toggle search"
+                        class="p-1.5 text-white hover:text-[#72BF44] transition cursor-pointer"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z"/>
+                        </svg>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="$store.shop.openCart()"
+                        aria-label="Open cart drawer"
+                        class="relative p-1.5 text-white hover:text-[#72BF44] transition cursor-pointer"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m12-9l2 9M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"/>
+                        </svg>
+                        <span
+                            x-text="$store.shop.cart.count"
+                            class="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#DC3545] text-white text-[10px] font-bold flex items-center justify-center leading-none"
+                        >{{ $initialCart['count'] }}</span>
+                    </button>
                 </div>
             </div>
-        </div>
 
-        {{-- Tier 2: Main Header Bar --}}
-        <div class="max-w-[1380px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-3">
-            {{-- Brand Wordmark + Bangladesh Flag --}}
-            <a href="{{ route('home') }}" class="flex items-center gap-2 shrink-0 group">
-                <span class="text-xl sm:text-2xl font-extrabold italic tracking-tight text-[#72BF44] group-hover:brightness-110 transition">
-                    ZAGOTECHBD
-                </span>
-                <svg class="w-5 h-3.5 rounded-[2px] shrink-0 shadow-xs" viewBox="0 0 20 14" aria-label="Bangladesh">
-                    <rect width="20" height="14" fill="#006A4E"/>
-                    <circle cx="9" cy="7" r="4" fill="#F42A41"/>
-                </svg>
-            </a>
-
-            {{-- Center Search Input + #72BF44 Submit Button --}}
-            <form action="{{ route('shop.index') }}" method="GET" class="order-3 md:order-2 w-full md:flex-1 md:max-w-2xl">
-                <div class="flex h-9 rounded overflow-hidden bg-white">
+            {{-- Mobile Expandable Search Bar (Alpine.js) --}}
+            <div
+                x-show="$store.shop.mobileSearchOpen"
+                x-cloak
+                x-transition:enter="transition ease-out duration-150"
+                x-transition:enter-start="opacity-0 -translate-y-1"
+                x-transition:enter-end="opacity-100 translate-y-0"
+                x-transition:leave="transition ease-in duration-100"
+                x-transition:leave-start="opacity-100 translate-y-0"
+                x-transition:leave-end="opacity-0 -translate-y-1"
+                class="px-3 pb-3 pt-1 border-t border-neutral-800 bg-black"
+            >
+                <form action="{{ route('shop.index') }}" method="GET" class="flex h-9 rounded overflow-hidden bg-white">
                     <input
                         type="search"
                         name="q"
                         value="{{ request('q') }}"
-                        placeholder="Enter Your Keyword..."
-                        class="flex-1 px-3.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+                        placeholder="Search laptops, phones, monitors..."
+                        class="flex-1 px-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
                     >
-                    <button type="submit" aria-label="Search products" class="w-11 bg-[#72BF44] hover:bg-[#5EA632] text-white flex items-center justify-center transition cursor-pointer shrink-0">
+                    <button type="submit" aria-label="Search" class="w-11 bg-[#72BF44] hover:bg-[#5EA632] text-white flex items-center justify-center cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z"/>
                         </svg>
                     </button>
-                </div>
-            </form>
-
-            {{-- Right Actions: SYSTEM BUILDER + Icons with Red Counters --}}
-            <div class="order-2 md:order-3 flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-                <a href="{{ route('pc-builder.index') }}" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#72BF44] bg-black text-[#FFD700] hover:bg-[#72BF44] hover:text-black text-xs font-bold tracking-wide uppercase transition">
-                    <span>System Builder</span>
-                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
-                </a>
-
-                <a href="{{ route('cart.index') }}" aria-label="Shopping Cart" class="relative p-1.5 text-white hover:text-[#72BF44] transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m12-9l2 9M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"/>
-                    </svg>
-                    <span class="absolute -top-0.5 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#DC3545] text-white text-[10px] font-bold flex items-center justify-center leading-none">
-                        {{ $cartCount }}
-                    </span>
-                </a>
-
-                <a href="{{ route('shop.index', ['sort' => 'featured']) }}" aria-label="Wishlist & Deals" class="relative p-1.5 text-white hover:text-[#72BF44] transition hidden sm:inline-flex">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
-                    </svg>
-                    <span class="absolute -top-0.5 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#DC3545] text-white text-[10px] font-bold flex items-center justify-center leading-none">0</span>
-                </a>
-
-                <a href="{{ route('pc-builder.index') }}" aria-label="Compare & Build" class="relative p-1.5 text-white hover:text-[#72BF44] transition hidden sm:inline-flex">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
-                    </svg>
-                    <span class="absolute -top-0.5 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#DC3545] text-white text-[10px] font-bold flex items-center justify-center leading-none">0</span>
-                </a>
-
-                <a href="{{ url('/admin') }}" aria-label="Account & Admin" class="p-1.5 text-white hover:text-[#72BF44] transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                    </svg>
-                </a>
+                </form>
             </div>
         </div>
 
-        {{-- Tier 3: Horizontal Category Mega-Menu Bar --}}
-        <nav aria-label="Primary categories" class="border-t border-neutral-800/90 bg-neutral-950">
-            <div class="max-w-[1380px] mx-auto px-3 sm:px-5 h-10 flex items-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar text-[12px] font-medium">
-                <a href="{{ route('home') }}" aria-label="Home" class="shrink-0 {{ request()->routeIs('home') ? 'text-[#72BF44]' : 'text-neutral-200 hover:text-[#72BF44]' }} transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        {{-- Desktop 3-Tier Header (hidden on mobile, exact Ryans Desktop Style) --}}
+        <div class="hidden md:block">
+            {{-- Tier 1: Top Utility Bar --}}
+            <div class="border-b border-neutral-800/90 text-[11px] text-neutral-300">
+                <div class="max-w-[1380px] mx-auto px-5 h-9 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <a href="tel:09612000810" class="inline-flex items-center gap-1.5 whitespace-nowrap hover:text-[#72BF44] transition">
+                            <span class="w-4 h-4 rounded-full bg-neutral-800 text-[#72BF44] inline-flex items-center justify-center">
+                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                            </span>
+                            <span class="font-medium text-white">09612-000810</span>
+                        </a>
+                        <a href="mailto:support@zagotechbd.com" class="inline-flex items-center gap-1.5 whitespace-nowrap hover:text-[#72BF44] transition">
+                            <span class="w-4 h-4 rounded-full bg-neutral-800 text-[#72BF44] inline-flex items-center justify-center">
+                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            </span>
+                            <span>support@zagotechbd.com</span>
+                        </a>
+                    </div>
+                    <div class="flex items-center gap-4 shrink-0">
+                        <a href="{{ route('order.track') }}" class="inline-flex items-center gap-1 hover:text-[#72BF44] transition">
+                            <svg class="w-3.5 h-3.5 text-[#72BF44]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span>Customer Service</span>
+                        </a>
+                        <a href="{{ route('shop.index', ['sort' => 'featured']) }}" class="inline-flex items-center gap-1 hover:text-[#FFD700] transition">
+                            <svg class="w-3.5 h-3.5 text-[#FFD700]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                            <span>Offer</span>
+                        </a>
+                        <a href="{{ route('shop.index', ['sort' => 'latest']) }}" class="inline-flex items-center gap-1 text-[#FFD700] hover:text-white transition font-medium">
+                            <span>New Arrival</span>
+                        </a>
+                        <a href="{{ url('/admin') }}" class="inline-flex items-center gap-1 text-[#72BF44] hover:text-white transition font-medium">
+                            <span>Admin</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Tier 2: Main Header Bar --}}
+            <div class="max-w-[1380px] mx-auto px-5 py-2.5 flex items-center justify-between gap-4">
+                <a href="{{ route('home') }}" class="flex items-center gap-2 shrink-0 group">
+                    <span class="text-2xl font-extrabold italic tracking-tight text-[#72BF44] group-hover:brightness-110 transition">
+                        ZAGOTECHBD
+                    </span>
+                    <svg class="w-5 h-3.5 rounded-[2px] shrink-0 shadow-xs" viewBox="0 0 20 14" aria-label="Bangladesh">
+                        <rect width="20" height="14" fill="#006A4E"/>
+                        <circle cx="9" cy="7" r="4" fill="#F42A41"/>
                     </svg>
                 </a>
-                <a href="{{ route('shop.index') }}" class="whitespace-nowrap {{ request()->routeIs('shop.index') && ! request('category') ? 'text-[#72BF44] font-semibold' : 'text-neutral-200 hover:text-[#72BF44]' }} transition">
-                    All Products
-                </a>
-                @foreach($navCategories as $navCategory)
-                    <a href="{{ route('shop.index', ['category' => $navCategory->slug]) }}" class="whitespace-nowrap {{ request('category') === $navCategory->slug ? 'text-[#72BF44] font-semibold' : 'text-neutral-200 hover:text-[#72BF44]' }} transition">
-                        {{ $navCategory->name }}
+
+                <form action="{{ route('shop.index') }}" method="GET" class="flex-1 max-w-2xl">
+                    <div class="flex h-9 rounded overflow-hidden bg-white">
+                        <input
+                            type="search"
+                            name="q"
+                            value="{{ request('q') }}"
+                            placeholder="Enter Your Keyword..."
+                            class="flex-1 px-3.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+                        >
+                        <button type="submit" aria-label="Search products" class="w-11 bg-[#72BF44] hover:bg-[#5EA632] text-white flex items-center justify-center transition cursor-pointer shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="flex items-center gap-3.5 shrink-0">
+                    <a href="{{ route('pc-builder.index') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#72BF44] bg-black text-[#FFD700] hover:bg-[#72BF44] hover:text-black text-xs font-bold tracking-wide uppercase transition">
+                        <span>System Builder</span>
+                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
                     </a>
-                @endforeach
-                <a href="{{ route('pc-builder.index') }}" class="whitespace-nowrap {{ request()->routeIs('pc-builder.*') ? 'text-[#FFD700] font-semibold' : 'text-neutral-200 hover:text-[#FFD700]' }} transition">
-                    PC Builder
-                </a>
-                <a href="{{ route('shop.index', ['sort' => 'featured']) }}" class="whitespace-nowrap text-neutral-200 hover:text-[#72BF44] transition">
-                    Featured Deals
-                </a>
-                <a href="{{ route('order.track') }}" class="whitespace-nowrap {{ request()->routeIs('order.track') ? 'text-[#72BF44] font-semibold' : 'text-neutral-200 hover:text-[#72BF44]' }} transition">
-                    Track Order
-                </a>
+
+                    <a
+                        href="{{ route('cart.index') }}"
+                        @click.prevent="$store.shop.openCart()"
+                        aria-label="Open Cart Drawer"
+                        class="relative p-1.5 text-white hover:text-[#72BF44] transition cursor-pointer"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m12-9l2 9M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"/>
+                        </svg>
+                        <span
+                            x-text="$store.shop.cart.count"
+                            class="absolute -top-0.5 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#DC3545] text-white text-[10px] font-bold flex items-center justify-center leading-none"
+                        >{{ $initialCart['count'] }}</span>
+                    </a>
+
+                    <a href="{{ route('shop.index', ['sort' => 'featured']) }}" aria-label="Wishlist & Deals" class="relative p-1.5 text-white hover:text-[#72BF44] transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                        </svg>
+                        <span class="absolute -top-0.5 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#DC3545] text-white text-[10px] font-bold flex items-center justify-center leading-none">0</span>
+                    </a>
+
+                    <a href="{{ route('pc-builder.index') }}" aria-label="Compare & Build" class="relative p-1.5 text-white hover:text-[#72BF44] transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                        </svg>
+                        <span class="absolute -top-0.5 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#DC3545] text-white text-[10px] font-bold flex items-center justify-center leading-none">0</span>
+                    </a>
+
+                    <a href="{{ url('/admin') }}" aria-label="Account & Admin" class="p-1.5 text-white hover:text-[#72BF44] transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                    </a>
+                </div>
             </div>
-        </nav>
+
+            {{-- Tier 3: Horizontal Category Mega-Menu Bar (Desktop Only) --}}
+            <nav aria-label="Primary categories" class="border-t border-neutral-800/90 bg-neutral-950">
+                <div class="max-w-[1380px] mx-auto px-5 h-10 flex items-center gap-5 overflow-x-auto no-scrollbar text-[12px] font-medium">
+                    <a href="{{ route('home') }}" aria-label="Home" class="shrink-0 {{ request()->routeIs('home') ? 'text-[#72BF44]' : 'text-neutral-200 hover:text-[#72BF44]' }} transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                        </svg>
+                    </a>
+                    <a href="{{ route('shop.index') }}" class="whitespace-nowrap {{ request()->routeIs('shop.index') && ! request('category') ? 'text-[#72BF44] font-semibold' : 'text-neutral-200 hover:text-[#72BF44]' }} transition">
+                        All Products
+                    </a>
+                    @foreach($navCategories as $navCategory)
+                        <a href="{{ route('shop.index', ['category' => $navCategory->slug]) }}" class="whitespace-nowrap {{ request('category') === $navCategory->slug ? 'text-[#72BF44] font-semibold' : 'text-neutral-200 hover:text-[#72BF44]' }} transition">
+                            {{ $navCategory->name }}
+                        </a>
+                    @endforeach
+                    <a href="{{ route('pc-builder.index') }}" class="whitespace-nowrap {{ request()->routeIs('pc-builder.*') ? 'text-[#FFD700] font-semibold' : 'text-neutral-200 hover:text-[#FFD700]' }} transition">
+                        PC Builder
+                    </a>
+                    <a href="{{ route('shop.index', ['sort' => 'featured']) }}" class="whitespace-nowrap text-neutral-200 hover:text-[#72BF44] transition">
+                        Featured Deals
+                    </a>
+                    <a href="{{ route('order.track') }}" class="whitespace-nowrap {{ request()->routeIs('order.track') ? 'text-[#72BF44] font-semibold' : 'text-neutral-200 hover:text-[#72BF44]' }} transition">
+                        Track Order
+                    </a>
+                </div>
+            </nav>
+        </div>
     </header>
+
+    {{-- Mobile Off-Canvas Left Black Category Drawer (Ryans Mobile Style — Alpine.js) --}}
+    <div
+        x-show="$store.shop.mobileMenuOpen"
+        x-cloak
+        @keydown.escape.window="$store.shop.closeMenu()"
+        class="fixed inset-0 z-50 md:hidden flex"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Category Menu"
+    >
+        {{-- Backdrop --}}
+        <div
+            x-show="$store.shop.mobileMenuOpen"
+            x-transition:enter="transition-opacity ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition-opacity ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click="$store.shop.closeMenu()"
+            class="fixed inset-0 bg-black/60 backdrop-blur-[1px]"
+        ></div>
+
+        {{-- Left Black Drawer Panel --}}
+        <div
+            x-show="$store.shop.mobileMenuOpen"
+            x-transition:enter="transform transition ease-out duration-250"
+            x-transition:enter-start="-translate-x-full"
+            x-transition:enter-end="translate-x-0"
+            x-transition:leave="transform transition ease-in duration-200"
+            x-transition:leave-start="translate-x-0"
+            x-transition:leave-end="-translate-x-full"
+            class="relative w-[285px] max-w-[82vw] h-full bg-black text-white flex flex-col shadow-2xl overflow-y-auto"
+        >
+            {{-- Top Close & Home Row --}}
+            <div class="flex items-center justify-between px-4 py-3.5 border-b border-neutral-800">
+                <a href="{{ route('home') }}" @click="$store.shop.closeMenu()" class="inline-flex items-center gap-2 text-white hover:text-[#72BF44]">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/>
+                    </svg>
+                    <span class="text-sm font-bold text-[#72BF44] italic">ZAGOTECHBD</span>
+                </a>
+                <button type="button" @click="$store.shop.closeMenu()" aria-label="Close menu" class="p-1 text-neutral-300 hover:text-white cursor-pointer">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            {{-- Category Accordion List (Exact Ryans + / - Drawer Pattern) --}}
+            <ul class="divide-y divide-neutral-800/90 text-sm">
+                <li>
+                    <a href="{{ route('shop.index') }}" class="flex items-center justify-between px-4 py-3 font-semibold text-white hover:text-[#72BF44]">
+                        <span>All Products</span>
+                        <span class="text-neutral-500 text-xs">&rarr;</span>
+                    </a>
+                </li>
+
+                @foreach($navCategories as $drawerCategory)
+                    @php
+                        $catBrands = $drawerCategory->products
+                            ->pluck('brand')
+                            ->filter()
+                            ->unique('id')
+                            ->values();
+                    @endphp
+                    <li x-data="{ open: false }">
+                        <div class="flex items-center justify-between">
+                            <a href="{{ route('shop.index', ['category' => $drawerCategory->slug]) }}" class="flex-1 px-4 py-3 font-semibold text-white hover:text-[#72BF44]">
+                                {{ $drawerCategory->name }}
+                            </a>
+                            <button
+                                type="button"
+                                @click="open = !open"
+                                aria-label="Expand {{ $drawerCategory->name }}"
+                                class="px-4 py-3 text-neutral-300 hover:text-[#72BF44] font-bold text-base leading-none cursor-pointer"
+                            >
+                                <span x-text="open ? '−' : '+'">+</span>
+                            </button>
+                        </div>
+
+                        <div x-show="open" x-cloak class="bg-neutral-950 border-t border-neutral-800/80 px-5 py-2 space-y-1.5 text-xs">
+                            <a href="{{ route('shop.index', ['category' => $drawerCategory->slug]) }}" class="block py-1 text-[#72BF44] font-semibold">
+                                All {{ $drawerCategory->name }}
+                            </a>
+                            @foreach($catBrands as $catBrand)
+                                <a href="{{ route('shop.index', ['category' => $drawerCategory->slug, 'brand' => $catBrand->slug]) }}" class="block py-1 text-neutral-300 hover:text-white">
+                                    {{ $catBrand->name }} {{ $drawerCategory->name }}
+                                </a>
+                            @endforeach
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+
+            {{-- Drawer Quick Actions Footer --}}
+            <div class="mt-auto border-t border-neutral-800 p-4 space-y-2.5 text-xs">
+                <a href="{{ route('pc-builder.index') }}" class="block w-full py-2 text-center rounded border border-[#72BF44] text-[#FFD700] font-bold uppercase tracking-wide">
+                    System Builder
+                </a>
+                <div class="grid grid-cols-2 gap-2">
+                    <a href="{{ route('order.track') }}" class="py-2 text-center rounded bg-neutral-900 text-neutral-200 font-semibold">Track Order</a>
+                    <a href="{{ url('/admin') }}" class="py-2 text-center rounded bg-neutral-900 text-[#72BF44] font-semibold">Admin Panel</a>
+                </div>
+                <p class="text-center text-[11px] text-neutral-400 pt-1">Hotline: <strong class="text-white">09612-000810</strong></p>
+            </div>
+        </div>
+    </div>
+
+    {{-- Slide-Over Cart Drawer (Alpine.js — Desktop & Mobile) --}}
+    <div
+        x-show="$store.shop.cartOpen"
+        x-cloak
+        @keydown.escape.window="$store.shop.closeCart()"
+        class="fixed inset-0 z-50 flex justify-end"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Shopping Cart Drawer"
+    >
+        {{-- Backdrop --}}
+        <div
+            x-show="$store.shop.cartOpen"
+            x-transition:enter="transition-opacity ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition-opacity ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click="$store.shop.closeCart()"
+            class="fixed inset-0 bg-black/60 backdrop-blur-[1px]"
+        ></div>
+
+        {{-- Right Drawer Panel --}}
+        <div
+            x-show="$store.shop.cartOpen"
+            x-transition:enter="transform transition ease-out duration-250"
+            x-transition:enter-start="translate-x-full"
+            x-transition:enter-end="translate-x-0"
+            x-transition:leave="transform transition ease-in duration-200"
+            x-transition:leave-start="translate-x-0"
+            x-transition:leave-end="translate-x-full"
+            class="relative w-full max-w-md h-full bg-white text-neutral-900 flex flex-col shadow-2xl"
+        >
+            {{-- Drawer Header --}}
+            <div class="bg-black text-white px-4 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-[#72BF44]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m12-9l2 9M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"/>
+                    </svg>
+                    <h2 class="font-bold text-sm tracking-wide uppercase">
+                        Your Cart (<span x-text="$store.shop.cart.count">0</span>)
+                    </h2>
+                </div>
+                <button type="button" @click="$store.shop.closeCart()" aria-label="Close cart" class="p-1 text-neutral-300 hover:text-white cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            {{-- Free Shipping Progress Bar --}}
+            <div x-show="$store.shop.cart.count > 0" class="bg-emerald-50 border-b border-emerald-100 px-4 py-2 text-[11px] text-neutral-700">
+                <template x-if="$store.shop.cart.subtotal >= 50000">
+                    <p class="font-semibold text-[#5EA632]">&#10003; You unlocked FREE Express Delivery in Dhaka!</p>
+                </template>
+                <template x-if="$store.shop.cart.subtotal < 50000">
+                    <p>
+                        Add <strong class="text-neutral-900" x-text="$store.shop.formatTk(50000 - $store.shop.cart.subtotal)"></strong> more for <strong class="text-[#5EA632]">Free Dhaka Delivery</strong>
+                    </p>
+                </template>
+            </div>
+
+            {{-- Cart Items List --}}
+            <div class="flex-1 overflow-y-auto p-4 space-y-3">
+                <template x-if="$store.shop.cart.items.length === 0">
+                    <div class="h-full flex flex-col items-center justify-center text-center py-12">
+                        <div class="w-16 h-16 rounded-full bg-neutral-100 text-neutral-400 flex items-center justify-center mb-3">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m12-9l2 9M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"/>
+                            </svg>
+                        </div>
+                        <p class="font-bold text-neutral-900 text-sm">Your shopping cart is empty</p>
+                        <p class="text-xs text-neutral-500 mt-1">Browse laptops, phones, monitors &amp; PC gear.</p>
+                        <a href="{{ route('shop.index') }}" @click="$store.shop.closeCart()" class="mt-4 px-5 py-2 rounded bg-[#72BF44] hover:bg-[#5EA632] text-white text-xs font-bold transition">
+                            Shop Now
+                        </a>
+                    </div>
+                </template>
+
+                <template x-for="item in $store.shop.cart.items" :key="item.id">
+                    <div class="flex gap-3 p-3 rounded border border-neutral-200 bg-white">
+                        <a :href="item.url" class="w-16 h-16 rounded border border-neutral-100 bg-white flex items-center justify-center shrink-0 overflow-hidden p-1">
+                            <template x-if="item.thumbnail">
+                                <img :src="item.thumbnail" :alt="item.name" class="w-full h-full object-contain">
+                            </template>
+                            <template x-if="!item.thumbnail">
+                                <span class="text-[10px] font-bold text-neutral-400">TECH</span>
+                            </template>
+                        </a>
+
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-start justify-between gap-2">
+                                <a :href="item.url" class="text-xs font-bold text-neutral-900 hover:text-[#5EA632] line-clamp-2 leading-snug" x-text="item.name"></a>
+                                <button
+                                    type="button"
+                                    @click="$store.shop.removeItem(item.id)"
+                                    :disabled="$store.shop.busy"
+                                    aria-label="Remove item"
+                                    class="text-neutral-400 hover:text-[#DC3545] font-bold text-base leading-none cursor-pointer px-1"
+                                >&times;</button>
+                            </div>
+                            <p class="text-[11px] text-neutral-500 mt-0.5" x-text="item.sku"></p>
+
+                            <div class="mt-2 flex items-center justify-between gap-2">
+                                <div class="inline-flex items-center h-7 rounded border border-neutral-300 overflow-hidden">
+                                    <button
+                                        type="button"
+                                        @click="$store.shop.updateQty(item.id, item.quantity - 1)"
+                                        :disabled="$store.shop.busy"
+                                        class="w-7 h-full bg-neutral-50 hover:bg-neutral-200 text-xs font-bold cursor-pointer"
+                                    >&minus;</button>
+                                    <span class="w-8 text-center text-xs font-bold" x-text="item.quantity"></span>
+                                    <button
+                                        type="button"
+                                        @click="$store.shop.updateQty(item.id, Math.min(item.stock, item.quantity + 1))"
+                                        :disabled="$store.shop.busy || item.quantity >= item.stock"
+                                        class="w-7 h-full bg-neutral-50 hover:bg-neutral-200 text-xs font-bold cursor-pointer disabled:opacity-40"
+                                    >+</button>
+                                </div>
+                                <span class="text-xs font-extrabold text-neutral-950" x-text="$store.shop.formatTk(item.line_total)"></span>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            {{-- Cart Drawer Footer --}}
+            <div x-show="$store.shop.cart.items.length > 0" class="border-t border-neutral-200 bg-[#F9F9F9] p-4 space-y-3">
+                <dl class="space-y-1.5 text-xs">
+                    <div class="flex justify-between">
+                        <dt class="text-neutral-600">Subtotal</dt>
+                        <dd class="font-bold text-neutral-900" x-text="$store.shop.formatTk($store.shop.cart.subtotal)"></dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-neutral-600">Est. Shipping (Dhaka)</dt>
+                        <dd class="font-bold text-[#5EA632]" x-text="$store.shop.cart.shipping === 0 ? 'Free' : $store.shop.formatTk($store.shop.cart.shipping)"></dd>
+                    </div>
+                    <div class="flex justify-between text-sm pt-2 border-t border-neutral-200">
+                        <dt class="font-extrabold text-neutral-950">Total</dt>
+                        <dd class="font-extrabold text-neutral-950" x-text="$store.shop.formatTk($store.shop.cart.total)"></dd>
+                    </div>
+                </dl>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <a href="{{ route('cart.index') }}" class="h-10 rounded border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-800 text-xs font-bold flex items-center justify-center transition">
+                        View Cart
+                    </a>
+                    <a href="{{ route('checkout.index') }}" class="h-10 rounded bg-[#72BF44] hover:bg-[#5EA632] text-white text-xs font-bold flex items-center justify-center transition">
+                        Checkout &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Live Alpine Toast Notification --}}
+    <div
+        x-show="$store.shop.toast"
+        x-cloak
+        x-transition
+        class="fixed top-16 right-4 z-50 max-w-xs rounded bg-black border border-[#72BF44] text-white px-4 py-2.5 text-xs font-semibold shadow-xl flex items-center gap-2"
+    >
+        <span class="w-2 h-2 rounded-full bg-[#72BF44] shrink-0"></span>
+        <span x-text="$store.shop.toast"></span>
+    </div>
 
     @if(session('success'))
         <div class="max-w-[1380px] mx-auto w-full px-3 sm:px-5 mt-3">
@@ -173,10 +545,9 @@
         @yield('content')
     </main>
 
-    {{-- Pure Black 4-Column Footer (Ryans Computers Inspired) --}}
+    {{-- Pure Black 4-Column Footer --}}
     <footer class="bg-black text-neutral-400 mt-14 border-t border-neutral-900">
         <div class="max-w-[1380px] mx-auto px-3 sm:px-5 py-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8">
-            {{-- Col 1: Logo, Socials, CTAs & Order Tracking --}}
             <div class="lg:col-span-4 space-y-4">
                 <a href="{{ route('home') }}" class="inline-flex items-center gap-2">
                     <span class="text-xl font-extrabold italic tracking-tight text-[#72BF44]">ZAGOTECHBD</span>
@@ -230,7 +601,6 @@
                 </form>
             </div>
 
-            {{-- Col 2: Company --}}
             <div class="lg:col-span-2">
                 <h3 class="text-white text-sm font-bold mb-3">Company</h3>
                 <ul class="space-y-2 text-xs">
@@ -243,7 +613,6 @@
                 </ul>
             </div>
 
-            {{-- Col 3: Policies --}}
             <div class="lg:col-span-3">
                 <h3 class="text-white text-sm font-bold mb-3">Policies &amp; Help</h3>
                 <ul class="space-y-2 text-xs">
@@ -256,7 +625,6 @@
                 </ul>
             </div>
 
-            {{-- Col 4: Contact Us --}}
             <div class="lg:col-span-3">
                 <h3 class="text-white text-sm font-bold mb-3">Contact Us</h3>
                 <ul class="space-y-2.5 text-xs leading-relaxed">
@@ -280,7 +648,7 @@
             </div>
         </div>
 
-        {{-- Bottom Payment & Copyright Strip --}}
+        {{-- Bottom Authentic Payment Logos & Copyright Strip --}}
         <div class="border-t border-neutral-800/90">
             <div class="max-w-[1380px] mx-auto px-3 sm:px-5 py-4 flex flex-col lg:flex-row items-center justify-between gap-4">
                 <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2 text-xs">
@@ -307,12 +675,56 @@
         </div>
     </footer>
 
-    {{-- Floating WhatsApp Support Button --}}
+    {{-- Mobile Sticky Bottom Navigation Bar (Exact Ryans Mobile Style) --}}
+    <nav aria-label="Mobile navigation" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-black border-t border-neutral-800 text-white grid grid-cols-5 h-14 text-[10px] font-medium">
+        <a href="{{ route('pc-builder.index') }}" class="flex flex-col items-center justify-center gap-0.5 {{ request()->routeIs('pc-builder.*') ? 'text-[#FFD700]' : 'text-neutral-200 hover:text-[#72BF44]' }}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+            </svg>
+            <span>System Builder</span>
+        </a>
+
+        <a href="{{ route('shop.index', ['sort' => 'featured']) }}" class="flex flex-col items-center justify-center gap-0.5 text-neutral-200 hover:text-[#72BF44]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
+            </svg>
+            <span>Offer</span>
+        </a>
+
+        <button type="button" @click="$store.shop.openCart()" class="relative flex flex-col items-center justify-center gap-0.5 text-neutral-200 hover:text-[#72BF44] cursor-pointer">
+            <span class="relative">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m12-9l2 9M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"/>
+                </svg>
+                <span
+                    x-text="$store.shop.cart.count"
+                    class="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#DC3545] text-white text-[9px] font-bold flex items-center justify-center leading-none"
+                >{{ $initialCart['count'] }}</span>
+            </span>
+            <span>Cart</span>
+        </button>
+
+        <a href="{{ route('order.track') }}" class="flex flex-col items-center justify-center gap-0.5 {{ request()->routeIs('order.track') ? 'text-[#72BF44]' : 'text-neutral-200 hover:text-[#72BF44]' }}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+            </svg>
+            <span>Track</span>
+        </a>
+
+        <a href="{{ url('/admin') }}" class="flex flex-col items-center justify-center gap-0.5 text-neutral-200 hover:text-[#72BF44]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+            </svg>
+            <span>Account</span>
+        </a>
+    </nav>
+
+    {{-- Floating WhatsApp Support Button (lifted above mobile bottom nav) --}}
     <a
         href="{{ route('order.track') }}"
         title="Customer Support & Order Tracking"
         aria-label="Customer Support"
-        class="fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white shadow-lg flex items-center justify-center transition"
+        class="fixed bottom-18 md:bottom-5 right-3.5 md:right-5 z-30 w-11 h-11 md:w-12 md:h-12 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white shadow-lg flex items-center justify-center transition"
     >
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>

@@ -74,7 +74,7 @@
 
                 <div class="mt-2.5 flex items-center gap-1.5">
                     @if($product->stock > 0)
-                        <form action="{{ route('cart.add') }}" method="POST" class="flex-1">
+                        <form action="{{ route('cart.add') }}" method="POST" @submit.prevent="$store.shop.addToCart({{ $product->id }}, 1)" class="flex-1">
                             @csrf
                             <input type="hidden" name="product_id" value="{{ $product->id }}">
                             <input type="hidden" name="quantity" value="1">
@@ -113,7 +113,7 @@
             {{-- Hover Quick-Action Column (Ryans Signature) --}}
             <div class="absolute top-2 right-2 z-10 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition duration-200">
                 @if($product->stock > 0)
-                    <form action="{{ route('cart.add') }}" method="POST">
+                    <form action="{{ route('cart.add') }}" method="POST" @submit.prevent="$store.shop.addToCart({{ $product->id }}, 1)">
                         @csrf
                         <input type="hidden" name="product_id" value="{{ $product->id }}">
                         <input type="hidden" name="quantity" value="1">

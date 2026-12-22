@@ -161,19 +161,28 @@
                     <p class="mt-4 text-sm text-neutral-600 leading-relaxed">{{ $product->short_description }}</p>
                 @endif
 
-                {{-- Quantity Stepper + Add to Cart + Buy Now --}}
+                {{-- Quantity Stepper + Add to Cart (Alpine Cart Drawer) + Buy Now --}}
                 @if($product->stock > 0)
-                    <form action="{{ route('cart.add') }}" method="POST" class="mt-6 flex flex-wrap items-center gap-2.5">
+                    <form
+                        x-data="{ qty: 1 }"
+                        action="{{ route('cart.add') }}"
+                        method="POST"
+                        class="mt-6 flex flex-wrap items-center gap-2.5"
+                    >
                         @csrf
                         <input type="hidden" name="product_id" value="{{ $product->id }}">
 
                         <div class="inline-flex items-center h-10 rounded border border-neutral-300 bg-white overflow-hidden">
-                            <button type="button" onclick="const el=document.getElementById('qtyInput'); el.value=Math.max(1, parseInt(el.value||1)-1)" class="w-9 h-full text-neutral-700 hover:bg-neutral-100 font-bold cursor-pointer">&minus;</button>
-                            <input id="qtyInput" type="number" name="quantity" value="1" min="1" max="{{ $product->stock }}" class="w-12 h-full text-center text-sm font-bold text-neutral-900 focus:outline-none">
-                            <button type="button" onclick="const el=document.getElementById('qtyInput'); el.value=Math.min({{ $product->stock }}, parseInt(el.value||1)+1)" class="w-9 h-full text-neutral-700 hover:bg-neutral-100 font-bold cursor-pointer">+</button>
+                            <button type="button" @click="qty = Math.max(1, qty - 1)" class="w-9 h-full text-neutral-700 hover:bg-neutral-100 font-bold cursor-pointer">&minus;</button>
+                            <input id="qtyInput" type="number" name="quantity" x-model.number="qty" min="1" max="{{ $product->stock }}" class="w-12 h-full text-center text-sm font-bold text-neutral-900 focus:outline-none">
+                            <button type="button" @click="qty = Math.min({{ $product->stock }}, qty + 1)" class="w-9 h-full text-neutral-700 hover:bg-neutral-100 font-bold cursor-pointer">+</button>
                         </div>
 
-                        <button type="submit" class="h-10 px-6 rounded bg-[#72BF44] hover:bg-[#5EA632] text-white text-sm font-bold transition cursor-pointer">
+                        <button
+                            type="submit"
+                            @click.prevent="$store.shop.addToCart({{ $product->id }}, qty)"
+                            class="h-10 px-6 rounded bg-[#72BF44] hover:bg-[#5EA632] text-white text-sm font-bold transition cursor-pointer"
+                        >
                             Add to Cart
                         </button>
 
