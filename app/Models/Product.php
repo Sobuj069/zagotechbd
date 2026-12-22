@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\ProductFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
+
+#[Fillable([
+    'category_id',
+    'brand_id',
+    'name',
+    'slug',
+    'sku',
+    'short_description',
+    'description',
+    'specs',
+    'price',
+    'compare_price',
+    'stock',
+    'thumbnail',
+    'gallery',
+    'warranty',
+    'is_featured',
+    'is_active',
+])]
+class Product extends Model
+{
+    /** @use HasFactory<ProductFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'specs' => 'array',
+            'gallery' => 'array',
+            'price' => 'decimal:2',
+            'compare_price' => 'decimal:2',
+            'stock' => 'integer',
+            'is_featured' => 'boolean',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
+    }
+
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
+    }
+
+    public function scopeFeatured(Builder $query): Builder
+    {
+        return $query->where('is_featured', true);
+    }
+
+    public function discountPercent(): ?int
+    {
+        if (! $this->compare_price || (float) $this->compare_price <= (float) $this->price) {
+            return null;
+        }
+
+        return (int) round((((float) $this->compare_price - (float) $this->price) / (float) $this->compare_price) * 100);
+    }
+
+    public function thumbnailUrl(): ?string
+    {
+        if (! $this->thumbnail) {
+            return null;
+        }
+
+        if (str_starts_with($this->thumbnail, 'http://') || str_starts_with($this->thumbnail, 'https://')) {
+            return $this->thumbnail;
+        }
+
+        return Storage::disk('public')->url($this->thumbnail);
+    }
+}
