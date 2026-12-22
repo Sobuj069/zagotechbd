@@ -2,6 +2,10 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Widgets\OrdersByStatusChart;
+use App\Filament\Widgets\RecentOrdersWidget;
+use App\Filament\Widgets\RevenueTrendChart;
+use App\Filament\Widgets\SalesByCategoryChart;
 use App\Filament\Widgets\ShopStatsOverview;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -12,7 +16,6 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -110,7 +113,7 @@ class AdminPanelProvider extends PanelProvider
                         }
                         .fi-sidebar-item-btn {
                             border-radius: 0.5rem !important;
-                            transition: background-color 150ms ease, color 150ms ease !important;
+                            transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, color 160ms ease !important;
                         }
                         .fi-sidebar-item-label {
                             color: #e2e8f0 !important;
@@ -122,6 +125,7 @@ class AdminPanelProvider extends PanelProvider
                         }
                         .fi-sidebar-item-btn:hover {
                             background-color: rgba(255, 255, 255, 0.1) !important;
+                            transform: translateX(3px);
                         }
                         .fi-sidebar-item-btn:hover .fi-sidebar-item-label,
                         .fi-sidebar-item-btn:hover > svg,
@@ -176,9 +180,13 @@ class AdminPanelProvider extends PanelProvider
                         .fi-ta-row:nth-child(even) {
                             background-color: #f8fafc !important;
                         }
+                        .fi-ta-row {
+                            transition: background-color 140ms ease;
+                        }
                         .fi-ta-row:hover {
                             background-color: #ecfdf5 !important;
                         }
+
                         /* Stronger borders on form sections and inputs for crisp readability */
                         .fi-section {
                             border: 1.5px solid #94a3b8 !important;
@@ -191,6 +199,58 @@ class AdminPanelProvider extends PanelProvider
                         .fi-input-wrp {
                             border: 1px solid #94a3b8 !important;
                         }
+
+                        /* Framer Motion-style Spring Animations (GPU-accelerated, zero JS overhead) */
+                        @keyframes zagoSpringIn {
+                            0% {
+                                opacity: 0;
+                                transform: translateY(16px) scale(0.975);
+                            }
+                            70% {
+                                opacity: 1;
+                                transform: translateY(-2px) scale(1.005);
+                            }
+                            100% {
+                                opacity: 1;
+                                transform: translateY(0) scale(1);
+                            }
+                        }
+
+                        .fi-wi-widget,
+                        .fi-wi-stats-overview-stat {
+                            will-change: transform, opacity;
+                            animation: zagoSpringIn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+                        }
+                        .fi-wi-stats-overview-stat:nth-child(1) { animation-delay: 40ms; }
+                        .fi-wi-stats-overview-stat:nth-child(2) { animation-delay: 110ms; }
+                        .fi-wi-stats-overview-stat:nth-child(3) { animation-delay: 180ms; }
+                        .fi-wi-stats-overview-stat:nth-child(4) { animation-delay: 250ms; }
+
+                        .fi-wi-widget:nth-child(2) { animation-delay: 140ms; }
+                        .fi-wi-widget:nth-child(3) { animation-delay: 220ms; }
+                        .fi-wi-widget:nth-child(4) { animation-delay: 290ms; }
+                        .fi-wi-widget:nth-child(5) { animation-delay: 350ms; }
+
+                        .fi-wi-stats-overview-stat,
+                        .fi-wi-chart {
+                            border: 1.5px solid #cbd5e1 !important;
+                            border-radius: 0.75rem !important;
+                            transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease !important;
+                        }
+                        .fi-wi-stats-overview-stat:hover,
+                        .fi-wi-chart:hover {
+                            transform: translateY(-3px) scale(1.008);
+                            border-color: #1d4ed8 !important;
+                            box-shadow: 0 12px 24px -8px rgba(15, 41, 74, 0.16) !important;
+                        }
+
+                        @media (prefers-reduced-motion: reduce) {
+                            .fi-wi-widget,
+                            .fi-wi-stats-overview-stat {
+                                animation: none !important;
+                                transition: none !important;
+                            }
+                        }
                     </style>
                 HTML),
             )
@@ -202,7 +262,10 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 ShopStatsOverview::class,
-                AccountWidget::class,
+                RevenueTrendChart::class,
+                OrdersByStatusChart::class,
+                SalesByCategoryChart::class,
+                RecentOrdersWidget::class,
             ])
             ->middleware([
                 DisableBladeIconComponents::class,

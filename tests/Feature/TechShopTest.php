@@ -3,6 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\PaymentMethod;
+use App\Filament\Widgets\OrdersByStatusChart;
+use App\Filament\Widgets\RecentOrdersWidget;
+use App\Filament\Widgets\RevenueTrendChart;
+use App\Filament\Widgets\SalesByCategoryChart;
+use App\Filament\Widgets\ShopStatsOverview;
 use App\Models\Banner;
 use App\Models\Branch;
 use App\Models\Brand;
@@ -12,6 +17,7 @@ use App\Models\Product;
 use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class TechShopTest extends TestCase
@@ -192,6 +198,12 @@ class TechShopTest extends TestCase
 
         $admin = User::factory()->create(['is_admin' => true]);
         $this->actingAs($admin)->get('/admin')->assertOk();
+
+        Livewire::actingAs($admin)->test(ShopStatsOverview::class)->assertOk();
+        Livewire::actingAs($admin)->test(RevenueTrendChart::class)->assertOk()->assertSee('Sales Revenue Trend');
+        Livewire::actingAs($admin)->test(OrdersByStatusChart::class)->assertOk()->assertSee('Orders by Status');
+        Livewire::actingAs($admin)->test(SalesByCategoryChart::class)->assertOk()->assertSee('Catalog');
+        Livewire::actingAs($admin)->test(RecentOrdersWidget::class)->assertOk()->assertSee('Recent Orders');
         $this->actingAs($admin)->get('/admin/products')->assertOk();
         $this->actingAs($admin)->get('/admin/products/create')->assertOk();
         $this->actingAs($admin)->get('/admin/categories')->assertOk();
