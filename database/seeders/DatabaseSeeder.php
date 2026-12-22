@@ -319,7 +319,8 @@ class DatabaseSeeder extends Seeder
         $products = [];
         foreach ($productsData as $item) {
             $slug = Str::slug($item['name']);
-            $products[$item['sku']] = Product::query()->firstOrCreate(
+            $defaultThumbnail = 'images/products/'.strtolower($item['sku']).'.jpg';
+            $product = Product::query()->firstOrCreate(
                 ['sku' => $item['sku']],
                 [
                     'category_id' => $categories[$item['category']]->id,
@@ -333,11 +334,18 @@ class DatabaseSeeder extends Seeder
                     'price' => $item['price'],
                     'compare_price' => $item['compare_price'],
                     'stock' => $item['stock'],
+                    'thumbnail' => $defaultThumbnail,
                     'warranty' => $item['warranty'],
                     'is_featured' => $item['is_featured'],
                     'is_active' => true,
                 ],
             );
+
+            if (! $product->thumbnail && is_file(public_path($defaultThumbnail))) {
+                $product->update(['thumbnail' => $defaultThumbnail]);
+            }
+
+            $products[$item['sku']] = $product;
         }
 
         if (Order::query()->count() === 0) {

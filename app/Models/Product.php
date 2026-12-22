@@ -86,14 +86,26 @@ class Product extends Model
 
     public function thumbnailUrl(): ?string
     {
-        if (! $this->thumbnail) {
-            return null;
+        if ($this->thumbnail) {
+            if (str_starts_with($this->thumbnail, 'http://') || str_starts_with($this->thumbnail, 'https://')) {
+                return $this->thumbnail;
+            }
+
+            $normalized = ltrim($this->thumbnail, '/');
+            if (str_starts_with($normalized, 'images/')) {
+                return asset($normalized);
+            }
+
+            return Storage::disk('public')->url($this->thumbnail);
         }
 
-        if (str_starts_with($this->thumbnail, 'http://') || str_starts_with($this->thumbnail, 'https://')) {
-            return $this->thumbnail;
+        if ($this->sku) {
+            $skuPath = 'images/products/'.strtolower($this->sku).'.jpg';
+            if (is_file(public_path($skuPath))) {
+                return asset($skuPath);
+            }
         }
 
-        return Storage::disk('public')->url($this->thumbnail);
+        return null;
     }
 }

@@ -18,68 +18,85 @@
     <div class="max-w-[1380px] mx-auto px-3 sm:px-5 pt-3 space-y-6">
         {{-- 1. Asymmetric 2-Column Hero Grid (~2:1 Split — Ryans Style) --}}
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-            {{-- Left Campaign Hero Slider (8 cols) --}}
-            <div class="lg:col-span-8 relative rounded overflow-hidden bg-gradient-to-br from-neutral-950 via-neutral-900 to-emerald-950 text-white min-h-[280px] sm:min-h-[360px] flex flex-col justify-between p-6 sm:p-10 shadow-sm">
-                <div class="absolute inset-0 bg-[radial-gradient(circle_at_80%_25%,rgba(114,191,68,0.28),transparent_45%),radial-gradient(circle_at_15%_85%,rgba(255,215,0,0.14),transparent_42%)] pointer-events-none"></div>
+            {{-- Left Campaign Hero Banner (8 cols) --}}
+            <div class="lg:col-span-8 relative rounded overflow-hidden bg-neutral-950 text-white min-h-[280px] sm:min-h-[360px] flex flex-col justify-between p-6 sm:p-10 shadow-sm">
+                <img
+                    src="{{ asset('images/banners/hero-gaming.jpg') }}"
+                    alt="Winter Tech Fest Gaming Laptops & RTX GPUs"
+                    class="absolute inset-0 w-full h-full object-cover object-right"
+                >
+                <div class="absolute inset-0 bg-gradient-to-r from-black/90 via-black/65 to-black/20 pointer-events-none"></div>
 
                 <div class="relative z-10 max-w-xl my-auto">
                     <span class="inline-block px-2.5 py-1 rounded-[2px] bg-[#72BF44] text-black text-[11px] font-extrabold uppercase tracking-wider mb-3">
                         Winter Tech Fest
                     </span>
-                    <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.1]">
+                    <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.1] drop-shadow-sm">
                         Up to 20% Off + 0% EMI
                     </h1>
-                    <p class="mt-3 text-sm sm:text-base text-neutral-300 leading-relaxed max-w-lg">
+                    <p class="mt-3 text-sm sm:text-base text-neutral-200 leading-relaxed max-w-lg">
                         Flagship Gaming Laptops, Apple Silicon, 4K Monitors &amp; Custom PC Workstations with official warranty and 64-district delivery.
                     </p>
                     <div class="mt-6 flex flex-wrap items-center gap-3">
                         <a href="{{ route('shop.index') }}" class="px-6 py-2.5 rounded bg-[#72BF44] hover:bg-[#5EA632] text-white font-bold text-sm transition shadow-sm">
                             Shop Now
                         </a>
-                        <a href="{{ route('pc-builder.index') }}" class="px-5 py-2.5 rounded border border-[#72BF44] bg-black/70 text-[#FFD700] hover:bg-[#72BF44] hover:text-black font-bold text-sm transition">
+                        <a href="{{ route('pc-builder.index') }}" class="px-5 py-2.5 rounded border border-[#72BF44] bg-black/75 text-[#FFD700] hover:bg-[#72BF44] hover:text-black font-bold text-sm transition">
                             Build Your PC
                         </a>
                     </div>
                 </div>
 
-                <div class="relative z-10 mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-neutral-400">
-                    <span class="font-semibold tracking-wider uppercase text-neutral-300">Power Up Your Game | Zagotechbd</span>
+                <div class="relative z-10 mt-6 pt-4 border-t border-white/15 flex items-center justify-between text-xs text-neutral-300">
+                    <span class="font-semibold tracking-wider uppercase">Power Up Your Game | Zagotechbd</span>
                     <div class="flex items-center gap-1.5">
                         <span class="w-6 h-1 rounded-full bg-[#72BF44]"></span>
-                        <span class="w-4 h-1 rounded-full bg-white/30"></span>
-                        <span class="w-4 h-1 rounded-full bg-white/30"></span>
+                        <span class="w-4 h-1 rounded-full bg-white/40"></span>
+                        <span class="w-4 h-1 rounded-full bg-white/40"></span>
                     </div>
                 </div>
             </div>
 
             {{-- Right 2 Stacked Promo Cards (4 cols) --}}
             <div class="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-                <a href="{{ route('shop.index', ['sort' => 'featured']) }}" class="group relative rounded overflow-hidden bg-gradient-to-br from-emerald-950 via-neutral-900 to-black text-white p-5 flex flex-col justify-between min-h-[168px] border border-neutral-800 hover:border-[#72BF44] transition">
-                    <div>
+                <a href="{{ route('shop.index', ['sort' => 'featured']) }}" class="group relative rounded overflow-hidden bg-neutral-950 text-white p-5 flex flex-col justify-between min-h-[168px] border border-neutral-800 hover:border-[#72BF44] transition">
+                    <img
+                        src="{{ asset('images/banners/promo-sale.jpg') }}"
+                        alt="12.12 Super Tech Sale"
+                        class="absolute inset-0 w-full h-full object-cover object-right group-hover:scale-105 transition duration-500"
+                    >
+                    <div class="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/20 pointer-events-none"></div>
+                    <div class="relative z-10 max-w-[72%]">
                         <span class="inline-block px-2 py-0.5 rounded-[2px] bg-[#FFD700] text-black text-[10px] font-extrabold uppercase tracking-wider">
                             12.12 Super Tech Sale
                         </span>
                         <h2 class="mt-2.5 text-xl font-extrabold leading-tight group-hover:text-[#72BF44] transition">
                             Free Express Delivery in Dhaka
                         </h2>
-                        <p class="mt-1 text-xs text-neutral-300">On all tech orders over Tk 50,000</p>
+                        <p class="mt-1 text-xs text-neutral-200">On all tech orders over Tk 50,000</p>
                     </div>
-                    <span class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#72BF44]">
+                    <span class="relative z-10 mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#72BF44]">
                         Shop Deals &rarr;
                     </span>
                 </a>
 
-                <a href="{{ route('shop.index', ['category' => 'monitors']) }}" class="group relative rounded overflow-hidden bg-gradient-to-br from-slate-900 via-neutral-900 to-zinc-950 text-white p-5 flex flex-col justify-between min-h-[168px] border border-neutral-800 hover:border-[#72BF44] transition">
-                    <div>
+                <a href="{{ route('shop.index', ['category' => 'monitors']) }}" class="group relative rounded overflow-hidden bg-neutral-950 text-white p-5 flex flex-col justify-between min-h-[168px] border border-neutral-800 hover:border-[#72BF44] transition">
+                    <img
+                        src="{{ asset('images/banners/promo-monitor.jpg') }}"
+                        alt="4K Monitors & Smart Gadgets"
+                        class="absolute inset-0 w-full h-full object-cover object-right group-hover:scale-105 transition duration-500"
+                    >
+                    <div class="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/20 pointer-events-none"></div>
+                    <div class="relative z-10 max-w-[72%]">
                         <span class="inline-block px-2 py-0.5 rounded-[2px] bg-[#72BF44] text-black text-[10px] font-extrabold uppercase tracking-wider">
                             Spotlight Deal
                         </span>
                         <h2 class="mt-2.5 text-xl font-extrabold leading-tight group-hover:text-[#72BF44] transition">
                             4K Monitors &amp; Smart Gadgets
                         </h2>
-                        <p class="mt-1 text-xs text-neutral-300">240Hz Gaming Displays, ProArt 4K &amp; Studio Audio</p>
+                        <p class="mt-1 text-xs text-neutral-200">240Hz Gaming Displays, ProArt 4K &amp; Studio Audio</p>
                     </div>
-                    <span class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#FFD700]">
+                    <span class="relative z-10 mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#FFD700]">
                         Explore Monitors &rarr;
                     </span>
                 </a>

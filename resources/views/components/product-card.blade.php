@@ -28,7 +28,7 @@
                 @endif
             </div>
 
-            <a href="{{ route('product.show', $product) }}" class="block aspect-[4/3] flex items-center justify-center overflow-hidden rounded bg-neutral-50">
+            <a href="{{ route('product.show', $product) }}" class="block aspect-[4/3] flex items-center justify-center overflow-hidden rounded bg-white">
                 @if($thumbnail)
                     <img src="{{ $thumbnail }}" alt="{{ $product->name }}" class="w-full h-full object-contain p-2 group-hover:scale-105 transition duration-300">
                 @else
@@ -132,7 +132,7 @@
                 </a>
             </div>
 
-            <a href="{{ route('product.show', $product) }}" class="block aspect-square flex items-center justify-center overflow-hidden rounded bg-neutral-50/70">
+            <a href="{{ route('product.show', $product) }}" class="block aspect-square flex items-center justify-center overflow-hidden rounded bg-white">
                 @if($thumbnail)
                     <img src="{{ $thumbnail }}" alt="{{ $product->name }}" class="w-full h-full object-contain p-2 group-hover:scale-105 transition duration-300">
                 @else

@@ -19,7 +19,7 @@ class ProductsTable
         return $table
             ->columns([
                 ImageColumn::make('thumbnail')
-                    ->disk('public')
+                    ->getStateUsing(fn ($record) => $record->thumbnailUrl())
                     ->square(),
                 TextColumn::make('name')
                     ->searchable()

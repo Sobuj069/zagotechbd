@@ -41,7 +41,7 @@
         <section class="bg-white rounded border border-neutral-200 p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-8">
             {{-- Left Gallery (5 cols) --}}
             <div class="lg:col-span-5">
-                <div class="relative aspect-[4/3] rounded border border-neutral-200 bg-neutral-50 flex items-center justify-center overflow-hidden p-4">
+                <div class="relative aspect-[4/3] rounded border border-neutral-200 bg-white flex items-center justify-center overflow-hidden p-4">
                     @if($product->is_featured)
                         <span class="absolute top-3 left-3 px-2.5 py-1 rounded-[2px] bg-[#FFC107] text-black text-xs font-bold">
                             New Arrival
