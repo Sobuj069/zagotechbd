@@ -122,4 +122,44 @@ class BarcodeAndInvoiceTest extends TestCase
             ->assertSee('paper-a5')
             ->assertSee('A5 portrait');
     }
+
+    public function test_shipping_label_designer_saves_and_applies_to_order_labels(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $order = Order::query()->create([
+            'customer_name' => 'Rashed Karim',
+            'customer_email' => 'rashed@example.com',
+            'customer_phone' => '01900112233',
+            'shipping_address' => 'Agrabad C/A',
+            'city' => 'Chattogram',
+            'payment_method' => PaymentMethod::Cod,
+            'payment_status' => PaymentStatus::Unpaid,
+            'status' => OrderStatus::Pending,
+            'subtotal' => 4500,
+            'shipping_cost' => 120,
+            'total' => 4620,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(BarcodeStudio::class)
+            ->call('switchMode', 'label')
+            ->set('labelDesign.brand_text', 'ZAGO EXPRESS')
+            ->set('labelDesign.width_mm', 75)
+            ->set('labelDesign.height_mm', 100)
+            ->set('labelDesign.accent_color', '#1d4ed8')
+            ->set('labelDesign.footer_text', 'express.zagotechbd.com')
+            ->set('labelDesign.show_items', false)
+            ->call('saveLabelDesign')
+            ->assertNotified();
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.labels', ['ids' => $order->id]))
+            ->assertOk()
+            ->assertSee('ZAGO EXPRESS')
+            ->assertSee('75&times;100 mm', escape: false)
+            ->assertSee('#1d4ed8')
+            ->assertSee('express.zagotechbd.com')
+            ->assertDontSee('<table class="lbl-items">', escape: false);
+    }
 }

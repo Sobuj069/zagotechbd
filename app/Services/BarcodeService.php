@@ -8,6 +8,8 @@ class BarcodeService
 {
     public const string DESIGN_KEY = 'barcode_design_json';
 
+    public const string LABEL_DESIGN_KEY = 'shipping_label_design_json';
+
     /**
      * ISO/IEC 15417 Code 128 module width patterns (indices 0..106).
      *
@@ -203,6 +205,148 @@ class BarcodeService
     {
         $defaults = self::defaultDesignConfig();
         SiteSetting::setMany([self::DESIGN_KEY => json_encode($defaults)]);
+
+        return $defaults;
+    }
+
+    /**
+     * Full A-to-Z Shipping Label design defaults.
+     *
+     * @return array<string, mixed>
+     */
+    public static function defaultLabelConfig(): array
+    {
+        return [
+            'width_mm' => 100,
+            'height_mm' => 145,
+            'padding_mm' => 3.5,
+            'border_style' => 'solid',
+            'border_width' => 2,
+            'border_color' => '#0f172a',
+            'border_radius' => 6,
+            'bg_color' => '#ffffff',
+            'accent_color' => '#0f172a',
+            'text_color' => '#0f172a',
+            'bar_color' => '#000000',
+            'font_family' => 'sans',
+            'brand_text' => 'ZAGOTECHBD',
+            'brand_size' => 16,
+            'brand_bold' => true,
+            'brand_italic' => true,
+            'name_size' => 14,
+            'phone_size' => 14,
+            'addr_size' => 11,
+            'cod_size' => 18,
+            'table_size' => 10,
+            'bar_height' => 42,
+            'bar_width' => 1.55,
+            'show_hotline' => true,
+            'show_date' => true,
+            'show_courier_badge' => true,
+            'show_barcode' => true,
+            'show_cod' => true,
+            'show_order_number' => true,
+            'show_items' => true,
+            'show_sku' => true,
+            'show_note' => true,
+            'show_footer' => true,
+            'footer_text' => 'zagotechbd.com',
+            'default_layout' => 'thermal',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function getLabelConfig(): array
+    {
+        $defaults = self::defaultLabelConfig();
+
+        try {
+            $raw = (string) SiteSetting::getValue(self::LABEL_DESIGN_KEY, '');
+            if ($raw !== '') {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) {
+                    return array_merge($defaults, $decoded);
+                }
+            }
+        } catch (\Throwable) {
+        }
+
+        return $defaults;
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    public static function saveLabelConfig(array $input): array
+    {
+        $current = self::getLabelConfig();
+        $allowedFonts = ['sans', 'mono', 'serif', 'modern', 'condensed'];
+        $allowedBorders = ['solid', 'dashed', 'dotted', 'none'];
+        $allowedLayouts = ['thermal', 'a4'];
+
+        $hex = fn (mixed $val, string $fallback): string => is_string($val) && preg_match('/^#[0-9a-fA-F]{6}$/', trim($val))
+            ? strtolower(trim($val))
+            : $fallback;
+
+        $merged = [
+            'width_mm' => round(max(60, min(200, (float) ($input['width_mm'] ?? $current['width_mm']))), 1),
+            'height_mm' => round(max(60, min(280, (float) ($input['height_mm'] ?? $current['height_mm']))), 1),
+            'padding_mm' => round(max(1, min(12, (float) ($input['padding_mm'] ?? $current['padding_mm']))), 1),
+            'border_style' => in_array($input['border_style'] ?? $current['border_style'], $allowedBorders, true)
+                ? (string) ($input['border_style'] ?? $current['border_style'])
+                : 'solid',
+            'border_width' => max(0, min(4, (int) ($input['border_width'] ?? $current['border_width']))),
+            'border_color' => $hex($input['border_color'] ?? null, (string) $current['border_color']),
+            'border_radius' => max(0, min(16, (int) ($input['border_radius'] ?? $current['border_radius']))),
+            'bg_color' => $hex($input['bg_color'] ?? null, (string) $current['bg_color']),
+            'accent_color' => $hex($input['accent_color'] ?? null, (string) $current['accent_color']),
+            'text_color' => $hex($input['text_color'] ?? null, (string) $current['text_color']),
+            'bar_color' => $hex($input['bar_color'] ?? null, (string) $current['bar_color']),
+            'font_family' => in_array($input['font_family'] ?? $current['font_family'], $allowedFonts, true)
+                ? (string) ($input['font_family'] ?? $current['font_family'])
+                : 'sans',
+            'brand_text' => mb_substr(trim((string) ($input['brand_text'] ?? $current['brand_text'])), 0, 60) ?: 'ZAGOTECHBD',
+            'brand_size' => max(10, min(28, (int) ($input['brand_size'] ?? $current['brand_size']))),
+            'brand_bold' => filter_var($input['brand_bold'] ?? $current['brand_bold'], FILTER_VALIDATE_BOOLEAN),
+            'brand_italic' => filter_var($input['brand_italic'] ?? $current['brand_italic'], FILTER_VALIDATE_BOOLEAN),
+            'name_size' => max(10, min(24, (int) ($input['name_size'] ?? $current['name_size']))),
+            'phone_size' => max(10, min(24, (int) ($input['phone_size'] ?? $current['phone_size']))),
+            'addr_size' => max(8, min(18, (int) ($input['addr_size'] ?? $current['addr_size']))),
+            'cod_size' => max(12, min(28, (int) ($input['cod_size'] ?? $current['cod_size']))),
+            'table_size' => max(8, min(15, (int) ($input['table_size'] ?? $current['table_size']))),
+            'bar_height' => max(20, min(80, (int) ($input['bar_height'] ?? $current['bar_height']))),
+            'bar_width' => round(max(0.9, min(2.6, (float) ($input['bar_width'] ?? $current['bar_width']))), 2),
+            'show_hotline' => filter_var($input['show_hotline'] ?? $current['show_hotline'], FILTER_VALIDATE_BOOLEAN),
+            'show_date' => filter_var($input['show_date'] ?? $current['show_date'], FILTER_VALIDATE_BOOLEAN),
+            'show_courier_badge' => filter_var($input['show_courier_badge'] ?? $current['show_courier_badge'], FILTER_VALIDATE_BOOLEAN),
+            'show_barcode' => filter_var($input['show_barcode'] ?? $current['show_barcode'], FILTER_VALIDATE_BOOLEAN),
+            'show_cod' => filter_var($input['show_cod'] ?? $current['show_cod'], FILTER_VALIDATE_BOOLEAN),
+            'show_order_number' => filter_var($input['show_order_number'] ?? $current['show_order_number'], FILTER_VALIDATE_BOOLEAN),
+            'show_items' => filter_var($input['show_items'] ?? $current['show_items'], FILTER_VALIDATE_BOOLEAN),
+            'show_sku' => filter_var($input['show_sku'] ?? $current['show_sku'], FILTER_VALIDATE_BOOLEAN),
+            'show_note' => filter_var($input['show_note'] ?? $current['show_note'], FILTER_VALIDATE_BOOLEAN),
+            'show_footer' => filter_var($input['show_footer'] ?? $current['show_footer'], FILTER_VALIDATE_BOOLEAN),
+            'footer_text' => mb_substr(trim((string) ($input['footer_text'] ?? $current['footer_text'])), 0, 80),
+            'default_layout' => in_array($input['default_layout'] ?? $current['default_layout'], $allowedLayouts, true)
+                ? (string) ($input['default_layout'] ?? $current['default_layout'])
+                : 'thermal',
+        ];
+
+        SiteSetting::setMany([self::LABEL_DESIGN_KEY => json_encode($merged)]);
+
+        return $merged;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function resetLabelConfig(): array
+    {
+        $defaults = self::defaultLabelConfig();
+        SiteSetting::setMany([self::LABEL_DESIGN_KEY => json_encode($defaults)]);
 
         return $defaults;
     }
