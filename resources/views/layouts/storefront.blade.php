@@ -216,7 +216,7 @@
                         <span class="absolute -top-0.5 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#DC3545] text-white text-[10px] font-bold flex items-center justify-center leading-none">0</span>
                     </a>
 
-                    <a href="{{ url('/admin') }}" aria-label="Account & Admin" class="p-1.5 text-white hover:text-[#72BF44] transition">
+                    <a href="{{ auth()->check() ? route('customer.account') : route('customer.login') }}" aria-label="{{ auth()->check() ? 'My Account' : 'Sign In' }}" class="inline-flex items-center gap-1.5 p-1.5 text-white hover:text-[#72BF44] transition" title="{{ auth()->check() ? auth()->user()->name : 'Customer Sign In' }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                         </svg>
@@ -356,7 +356,7 @@
                 </a>
                 <div class="grid grid-cols-2 gap-2">
                     <a href="{{ route('order.track') }}" class="py-2 text-center rounded bg-neutral-900 text-neutral-200 font-semibold">Track Order</a>
-                    <a href="{{ url('/admin') }}" class="py-2 text-center rounded bg-neutral-900 text-[#72BF44] font-semibold">Admin Panel</a>
+                    <a href="{{ auth()->check() ? route('customer.account') : route('customer.login') }}" class="py-2 text-center rounded bg-neutral-900 text-[#72BF44] font-semibold">{{ auth()->check() ? 'My Account' : 'Sign In' }}</a>
                 </div>
                 <p class="text-center text-[11px] text-neutral-400 pt-1">Hotline: <strong class="text-white">09612-000810</strong></p>
             </div>
@@ -720,11 +720,11 @@
             <span>Track</span>
         </a>
 
-        <a href="{{ url('/admin') }}" class="flex flex-col items-center justify-center gap-0.5 text-neutral-200 hover:text-[#72BF44]">
+        <a href="{{ auth()->check() ? route('customer.account') : route('customer.login') }}" class="flex flex-col items-center justify-center gap-0.5 {{ request()->routeIs('customer.*') ? 'text-[#72BF44]' : 'text-neutral-200 hover:text-[#72BF44]' }}">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
             </svg>
-            <span>Account</span>
+            <span>{{ auth()->check() ? 'Account' : 'Login' }}</span>
         </a>
     </nav>
 

@@ -8,10 +8,13 @@ use App\Enums\PaymentStatus;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\SiteSetting;
 use App\Services\AnalyticsService;
 use App\Services\BlocklistService;
 use App\Services\CartService;
 use App\Services\CouponService;
+use App\Services\CourierManager;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +30,7 @@ class CheckoutController extends Controller
         public CouponService $coupons,
         public BlocklistService $blocklist,
         public AnalyticsService $analytics,
+        public CourierManager $couriers,
     ) {}
 
     public function index(Request $request): View|RedirectResponse
@@ -37,7 +41,8 @@ class CheckoutController extends Controller
         }
 
         $subtotal = $this->cart->subtotal();
-        $shipping = $this->cart->shippingCost('Dhaka');
+        $defaultCity = old('city', $request->user()?->city ?: 'Dhaka');
+        $shipping = $this->cart->shippingCost((string) $defaultCity);
         $discount = 0.0;
         $appliedCoupon = null;
 
@@ -57,10 +62,37 @@ class CheckoutController extends Controller
             'items' => $items,
             'subtotal' => $subtotal,
             'shipping' => $shipping,
+            'shippingDhaka' => (float) SiteSetting::getValue('shipping_dhaka', 60),
+            'shippingOutside' => (float) SiteSetting::getValue('shipping_outside', 120),
+            'freeShippingThreshold' => (float) SiteSetting::getValue('free_shipping_threshold', 50000),
             'discount' => $discount,
             'appliedCoupon' => $appliedCoupon,
             'total' => max(0.0, $subtotal + $shipping - $discount),
             'paymentMethods' => PaymentMethod::cases(),
+            'user' => $request->user(),
+        ]);
+    }
+
+    public function captureLead(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'customer_name' => ['nullable', 'string', 'max:120'],
+            'customer_phone' => ['nullable', 'string', 'max:30'],
+            'customer_email' => ['nullable', 'string', 'max:150'],
+            'shipping_address' => ['nullable', 'string', 'max:500'],
+            'city' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $cartArray = $this->cart->toArray();
+        $session = $this->analytics->captureCheckoutLead(
+            $request,
+            $validated,
+            $cartArray['items'] ?? [],
+            (float) ($cartArray['subtotal'] ?? 0),
+        );
+
+        return response()->json([
+            'saved' => $session !== null,
         ]);
     }
 
@@ -222,18 +254,47 @@ class CheckoutController extends Controller
     public function track(Request $request): View
     {
         $query = trim((string) $request->string('order_number'));
+        $phone = trim((string) $request->string('phone'));
         $order = null;
+        $courierTrackingUrl = null;
+        $syncMessage = null;
 
         if ($query !== '') {
-            $order = Order::query()
+            $builder = Order::query()
                 ->with('items')
-                ->where('order_number', $query)
-                ->first();
+                ->where(function ($q) use ($query): void {
+                    $q->where('order_number', $query)
+                        ->orWhere('courier_tracking_code', $query)
+                        ->orWhere('courier_consignment_id', $query);
+                });
+
+            if ($phone !== '') {
+                $cleanPhone = preg_replace('/\D+/', '', $phone) ?? '';
+                if ($cleanPhone !== '') {
+                    $builder->where('customer_phone', 'like', '%'.substr($cleanPhone, -8).'%');
+                }
+            }
+
+            $order = $builder->first();
+
+            if ($order) {
+                if ($request->boolean('refresh') && $order->courier_consignment_id) {
+                    $sync = $this->couriers->syncStatus($order);
+                    $order->refresh();
+                    $syncMessage = $sync['message'] ?? null;
+                }
+
+                $courierTrackingUrl = $this->couriers->trackingUrl($order);
+            }
         }
 
         return view('storefront.track-order', [
             'query' => $query,
+            'phone' => $phone,
             'order' => $order,
+            'courierTrackingUrl' => $courierTrackingUrl,
+            'courierLabel' => $order ? $this->couriers->providerLabel($order->courier_provider) : null,
+            'syncMessage' => $syncMessage,
         ]);
     }
 }

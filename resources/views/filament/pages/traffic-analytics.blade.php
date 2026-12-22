@@ -290,28 +290,103 @@
         <div class="zago-an-card">
             <div class="zago-an-card-head">
                 <span>Abandoned Checkouts (Follow-up Leads)</span>
-                <span style="font-size: 0.78rem; font-weight: 700; color: #92400e;">Value: ৳{{ number_format((float) ($funnel['abandoned_checkout_value'] ?? 0), 0) }}</span>
+                <span style="font-size: 0.78rem; font-weight: 700; color: #92400e;">
+                    {{ $abandoned->count() }} leads &bull; Value: ৳{{ number_format((float) ($funnel['abandoned_checkout_value'] ?? 0), 0) }}
+                </span>
+            </div>
+            <div style="padding: 0.55rem 1rem; background: #fffbeb; border-bottom: 1px solid #fde68a; font-size: 0.72rem; color: #92400e;">
+                Customer Name, Phone, Email &amp; Address are auto-captured live as shoppers type on Checkout. Note: logged-in Admin visits are excluded from analytics — test checkout in an Incognito window to verify lead capture.
             </div>
             <div class="zago-an-table-wrap">
                 <table class="zago-an-table">
                     <thead>
                         <tr>
-                            <th>Source</th>
-                            <th>Device / IP</th>
+                            <th>Customer &amp; Contact</th>
+                            <th>Cart Items</th>
+                            <th>Source / Device</th>
                             <th class="zago-an-right">Cart Value</th>
-                            <th class="zago-an-right">Reached At</th>
+                            <th>Status</th>
+                            <th class="zago-an-right">Reached</th>
+                            <th class="zago-an-right">Follow-up</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($abandoned as $ab)
+                            @php
+                                $cleanPhone = preg_replace('/\D+/', '', (string) $ab->customer_phone);
+                                $waPhone = str_starts_with($cleanPhone, '0') ? '88'.$cleanPhone : $cleanPhone;
+                                $cartItems = is_array($ab->cart_items_json) ? $ab->cart_items_json : [];
+                                $leadStatus = $ab->lead_status ?: 'new';
+                            @endphp
                             <tr>
-                                <td style="font-weight: 700;">{{ $ab->traffic_source }}</td>
-                                <td>{{ ucfirst($ab->device_type) }} &bull; {{ $ab->ip_address }}</td>
-                                <td class="zago-an-right" style="font-weight: 700;">৳{{ number_format((float) $ab->cart_subtotal, 0) }}</td>
-                                <td class="zago-an-right" style="color: #64748b;">{{ $ab->reached_checkout_at?->diffForHumans() }}</td>
+                                <td style="min-width: 190px;">
+                                    <div style="font-weight: 800; color: #0f172a;">{{ $ab->customer_name ?: 'Guest Shopper' }}</div>
+                                    @if($ab->customer_phone)
+                                        <div style="font-size: 0.74rem; color: #1d4ed8; font-weight: 700;">
+                                            <a href="tel:{{ $cleanPhone }}">{{ $ab->customer_phone }}</a>
+                                        </div>
+                                    @else
+                                        <div style="font-size: 0.7rem; color: #94a3b8;">No phone entered yet</div>
+                                    @endif
+                                    @if($ab->customer_email)
+                                        <div style="font-size: 0.7rem; color: #475569;">{{ $ab->customer_email }}</div>
+                                    @endif
+                                    @if($ab->city || $ab->delivery_address)
+                                        <div style="font-size: 0.68rem; color: #64748b;">{{ trim(($ab->city ? $ab->city.' — ' : '').($ab->delivery_address ?? '')) }}</div>
+                                    @endif
+                                </td>
+                                <td style="min-width: 160px; font-size: 0.72rem;">
+                                    @forelse(array_slice($cartItems, 0, 3) as $ci)
+                                        <div>&bull; {{ $ci['name'] ?? 'Item' }} &times;{{ $ci['quantity'] ?? 1 }}</div>
+                                    @empty
+                                        <span style="color: #94a3b8;">—</span>
+                                    @endforelse
+                                    @if(count($cartItems) > 3)
+                                        <div style="color: #64748b;">+{{ count($cartItems) - 3 }} more</div>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div style="font-weight: 700;">{{ $ab->traffic_source }}</div>
+                                    <div style="font-size: 0.7rem; color: #64748b;">{{ ucfirst($ab->device_type) }} &bull; {{ $ab->ip_address }}</div>
+                                </td>
+                                <td class="zago-an-right" style="font-weight: 800;">৳{{ number_format((float) $ab->cart_subtotal, 0) }}</td>
+                                <td>
+                                    @if($leadStatus === 'contacted')
+                                        <span class="zago-pill-ok">Contacted</span>
+                                    @elseif($leadStatus === 'recovered')
+                                        <span class="zago-pill-blue">Recovered</span>
+                                    @else
+                                        <span class="zago-pill-off" style="background: #fef3c7; color: #92400e;">New Lead</span>
+                                    @endif
+                                </td>
+                                <td class="zago-an-right" style="color: #64748b; white-space: nowrap;">{{ $ab->reached_checkout_at?->diffForHumans() }}</td>
+                                <td class="zago-an-right" style="white-space: nowrap;">
+                                    <div style="display: inline-flex; gap: 0.35rem; align-items: center;">
+                                        @if($cleanPhone)
+                                            <a
+                                                href="https://wa.me/{{ $waPhone }}"
+                                                target="_blank"
+                                                rel="noopener"
+                                                style="padding: 0.25rem 0.5rem; border-radius: 0.35rem; background: #16a34a; color: #fff; font-size: 0.7rem; font-weight: 700; text-decoration: none;"
+                                            >WA</a>
+                                        @endif
+                                        @if($leadStatus !== 'contacted')
+                                            <button
+                                                type="button"
+                                                wire:click="markLead({{ $ab->id }}, 'contacted')"
+                                                style="padding: 0.25rem 0.5rem; border-radius: 0.35rem; background: #1d4ed8; color: #fff; font-size: 0.7rem; font-weight: 700; border: none; cursor: pointer;"
+                                            >Contacted</button>
+                                        @endif
+                                        <button
+                                            type="button"
+                                            wire:click="markLead({{ $ab->id }}, 'dismissed')"
+                                            style="padding: 0.25rem 0.45rem; border-radius: 0.35rem; background: #e2e8f0; color: #334155; font-size: 0.7rem; font-weight: 700; border: none; cursor: pointer;"
+                                        >&times;</button>
+                                    </div>
+                                </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="zago-an-empty">No abandoned checkouts in this timeframe.</td></tr>
+                            <tr><td colspan="7" class="zago-an-empty">No abandoned checkouts in this timeframe.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

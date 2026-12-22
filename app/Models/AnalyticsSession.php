@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'customer_phone',
     'customer_email',
     'delivery_address',
+    'city',
     'landing_path',
     'referrer_url',
     'traffic_source',
@@ -29,6 +30,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'reached_checkout_at',
     'purchased_at',
     'last_order_number',
+    'lead_status',
+    'lead_notes',
     'last_page_url',
     'last_activity_at',
 ])]

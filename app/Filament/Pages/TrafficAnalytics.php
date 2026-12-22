@@ -52,6 +52,17 @@ class TrafficAnalytics extends Page
             ->send();
     }
 
+    public function markLead(int $sessionId, string $status): void
+    {
+        if (app(AnalyticsService::class)->updateLeadStatus($sessionId, $status)) {
+            $this->loadReport();
+            Notification::make()
+                ->title('Lead marked as '.ucfirst($status))
+                ->success()
+                ->send();
+        }
+    }
+
     public function loadReport(): void
     {
         $this->report = app(AnalyticsService::class)->getReport($this->days === -1 ? null : $this->days);

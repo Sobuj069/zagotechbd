@@ -317,6 +317,83 @@ class AnalyticsService
         }
     }
 
+    /**
+     * Capture customer contact info while typing on checkout for abandoned checkout follow-up leads.
+     *
+     * @param  array<string, mixed>  $lead
+     * @param  array<int, array<string, mixed>>  $cartItems
+     */
+    public function captureCheckoutLead(Request $request, array $lead, array $cartItems, float $subtotal): ?AnalyticsSession
+    {
+        if (! $this->isReady() || $this->isBot($request->userAgent()) || ! $request->hasSession()) {
+            return null;
+        }
+
+        $name = trim((string) ($lead['customer_name'] ?? ''));
+        $phone = trim((string) ($lead['customer_phone'] ?? ''));
+        $email = trim((string) ($lead['customer_email'] ?? ''));
+        $address = trim((string) ($lead['shipping_address'] ?? ''));
+        $city = trim((string) ($lead['city'] ?? ''));
+
+        if ($phone === '' && $email === '' && $name === '') {
+            return null;
+        }
+
+        $session = $this->touchSession($request, 'checkout');
+        if (! $session) {
+            return null;
+        }
+
+        try {
+            $updates = [
+                'reached_checkout_at' => $session->reached_checkout_at ?: now(),
+                'highest_stage' => 'checkout',
+                'cart_items_json' => $cartItems !== [] ? $cartItems : $session->cart_items_json,
+                'cart_subtotal' => $subtotal > 0 ? $subtotal : $session->cart_subtotal,
+                'last_activity_at' => now(),
+            ];
+
+            if ($name !== '') {
+                $updates['customer_name'] = Str::limit($name, 120, '');
+            }
+            if ($phone !== '') {
+                $updates['customer_phone'] = Str::limit($phone, 30, '');
+            }
+            if ($email !== '') {
+                $updates['customer_email'] = Str::limit($email, 150, '');
+            }
+            if ($address !== '') {
+                $updates['delivery_address'] = Str::limit($address, 500, '');
+            }
+            if ($city !== '') {
+                $updates['city'] = Str::limit($city, 80, '');
+            }
+            if ($session->lead_status === 'dismissed' || $session->lead_status === null) {
+                $updates['lead_status'] = 'new';
+            }
+
+            $session->update($updates);
+
+            return $session->fresh();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    public function updateLeadStatus(int $sessionId, string $status): bool
+    {
+        if (! in_array($status, ['new', 'contacted', 'recovered', 'dismissed'], true)) {
+            return false;
+        }
+
+        $session = AnalyticsSession::query()->find($sessionId);
+        if (! $session) {
+            return false;
+        }
+
+        return $session->update(['lead_status' => $status]);
+    }
+
     public function recordPurchase(Request $request, string $orderNumber, float $total, ?string $name = null, ?string $phone = null, ?string $email = null): void
     {
         $session = $this->touchSession($request, 'purchased');
@@ -331,8 +408,22 @@ class AnalyticsService
                 'customer_email' => $email ?: $session->customer_email,
                 'purchased_at' => now(),
                 'last_order_number' => $orderNumber,
+                'lead_status' => 'recovered',
                 'highest_stage' => 'purchased',
             ]);
+
+            if ($phone) {
+                AnalyticsSession::query()
+                    ->where('customer_phone', $phone)
+                    ->whereNull('purchased_at')
+                    ->whereNotNull('reached_checkout_at')
+                    ->where('id', '!=', $session->id)
+                    ->update([
+                        'purchased_at' => now(),
+                        'last_order_number' => $orderNumber,
+                        'lead_status' => 'recovered',
+                    ]);
+            }
 
             AnalyticsEvent::query()->create([
                 'session_id' => $session->session_id,
@@ -373,8 +464,10 @@ class AnalyticsService
         $purchasers = $sessions->filter(fn (AnalyticsSession $s): bool => $s->purchased_at !== null)->count();
 
         $abandonedCheckouts = $sessions
-            ->filter(fn (AnalyticsSession $s): bool => $s->reached_checkout_at !== null && ($s->purchased_at === null || $s->reached_checkout_at->gt($s->purchased_at)))
-            ->sortByDesc('reached_checkout_at')
+            ->filter(fn (AnalyticsSession $s): bool => $s->reached_checkout_at !== null
+                && $s->lead_status !== 'dismissed'
+                && ($s->purchased_at === null || $s->reached_checkout_at->gt($s->purchased_at)))
+            ->sortByDesc(fn (AnalyticsSession $s): string => ($s->customer_phone ? '1-' : '0-').($s->reached_checkout_at?->toIso8601String() ?? ''))
             ->values();
 
         $trafficSources = $sessions

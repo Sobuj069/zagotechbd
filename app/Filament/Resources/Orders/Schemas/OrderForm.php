@@ -40,6 +40,24 @@ class OrderForm
                             ->default(PaymentStatus::Unpaid)
                             ->required(),
                     ]),
+                Section::make('Courier & Live Tracking')
+                    ->columns(4)
+                    ->columnSpanFull()
+                    ->schema([
+                        Select::make('courier_provider')
+                            ->label('Courier')
+                            ->options([
+                                'steadfast' => 'Steadfast',
+                                'pathao' => 'Pathao',
+                            ])
+                            ->placeholder('Not Assigned'),
+                        TextInput::make('courier_consignment_id')
+                            ->label('Consignment ID'),
+                        TextInput::make('courier_tracking_code')
+                            ->label('Tracking Code'),
+                        TextInput::make('courier_status')
+                            ->label('Courier Status'),
+                    ]),
                 Section::make('Customer & Shipping')
                     ->columns(2)
                     ->schema([

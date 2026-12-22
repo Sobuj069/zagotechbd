@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PcBuilderController;
@@ -35,7 +36,22 @@ Route::prefix('cart')->name('cart.')->group(function (): void {
 
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
 Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::post('/checkout/lead', [CheckoutController::class, 'captureLead'])->name('checkout.lead');
 Route::post('/checkout/coupon', [CheckoutController::class, 'applyCoupon'])->name('checkout.coupon.apply');
 Route::delete('/checkout/coupon', [CheckoutController::class, 'removeCoupon'])->name('checkout.coupon.remove');
 Route::get('/order/{order:order_number}/confirmation', [CheckoutController::class, 'confirmation'])->name('order.confirmation');
 Route::get('/track-order', [CheckoutController::class, 'track'])->name('order.track');
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [CustomerAuthController::class, 'showLogin'])->name('customer.login');
+    Route::post('/login', [CustomerAuthController::class, 'login'])->name('customer.login.post');
+    Route::get('/register', [CustomerAuthController::class, 'showRegister'])->name('customer.register');
+    Route::post('/register', [CustomerAuthController::class, 'register'])->name('customer.register.post');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/account', [CustomerAuthController::class, 'account'])->name('customer.account');
+    Route::put('/account/profile', [CustomerAuthController::class, 'updateProfile'])->name('customer.profile.update');
+    Route::put('/account/password', [CustomerAuthController::class, 'updatePassword'])->name('customer.password.update');
+    Route::post('/logout', [CustomerAuthController::class, 'logout'])->name('customer.logout');
+});
