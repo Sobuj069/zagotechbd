@@ -22,14 +22,15 @@ class HomeController extends Controller
             ->featured()
             ->with(['category', 'brand'])
             ->latest()
-            ->limit(8)
+            ->limit(6)
             ->get();
 
-        $latestProducts = Product::query()
+        $collectionProducts = Product::query()
             ->active()
             ->with(['category', 'brand'])
+            ->orderByDesc('is_featured')
             ->latest()
-            ->limit(8)
+            ->limit(12)
             ->get();
 
         $brands = Brand::query()
@@ -40,7 +41,7 @@ class HomeController extends Controller
         return view('storefront.home', [
             'categories' => $categories,
             'featuredProducts' => $featuredProducts,
-            'latestProducts' => $latestProducts,
+            'collectionProducts' => $collectionProducts,
             'brands' => $brands,
         ]);
     }

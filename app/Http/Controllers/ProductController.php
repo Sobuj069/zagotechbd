@@ -29,8 +29,23 @@ class ProductController extends Controller
             $query->whereHas('category', fn ($q) => $q->where('slug', $categorySlug));
         }
 
-        if ($brandSlug = (string) $request->string('brand')) {
-            $query->whereHas('brand', fn ($q) => $q->where('slug', $brandSlug));
+        $selectedBrands = array_values(array_filter(
+            (array) $request->input('brands', $request->filled('brand') ? [(string) $request->string('brand')] : [])
+        ));
+
+        if ($selectedBrands !== []) {
+            $query->whereHas('brand', fn ($q) => $q->whereIn('slug', $selectedBrands));
+        }
+
+        $minPrice = $request->filled('min_price') ? max(0, (float) $request->input('min_price')) : null;
+        $maxPrice = $request->filled('max_price') ? max(0, (float) $request->input('max_price')) : null;
+
+        if ($minPrice !== null) {
+            $query->where('price', '>=', $minPrice);
+        }
+
+        if ($maxPrice !== null && $maxPrice > 0) {
+            $query->where('price', '<=', $maxPrice);
         }
 
         if ($request->boolean('in_stock')) {
@@ -45,7 +60,11 @@ class ProductController extends Controller
             default => $query->latest(),
         };
 
-        $products = $query->paginate(12)->withQueryString();
+        $perPage = in_array((int) $request->input('per_page', 12), [12, 24, 36], true)
+            ? (int) $request->input('per_page', 12)
+            : 12;
+
+        $products = $query->paginate($perPage)->withQueryString();
 
         $categories = Category::query()
             ->active()
@@ -55,17 +74,26 @@ class ProductController extends Controller
 
         $brands = Brand::query()
             ->active()
+            ->withCount(['products' => fn ($q) => $q->active()])
             ->orderBy('name')
             ->get();
+
+        $currentCategory = $categorySlug
+            ? $categories->firstWhere('slug', $categorySlug)
+            : null;
 
         return view('storefront.shop', [
             'products' => $products,
             'categories' => $categories,
             'brands' => $brands,
+            'currentCategory' => $currentCategory,
             'activeCategory' => $categorySlug,
-            'activeBrand' => $brandSlug,
+            'selectedBrands' => $selectedBrands,
+            'minPrice' => $minPrice,
+            'maxPrice' => $maxPrice,
             'search' => $search,
             'sort' => $sort,
+            'perPage' => $perPage,
         ]);
     }
 
@@ -81,8 +109,21 @@ class ProductController extends Controller
             ->where('category_id', $product->category_id)
             ->whereKeyNot($product->id)
             ->latest()
-            ->limit(4)
+            ->limit(5)
             ->get();
+
+        if ($relatedProducts->count() < 5) {
+            $extra = Product::query()
+                ->active()
+                ->with(['category', 'brand'])
+                ->whereKeyNot($product->id)
+                ->whereNotIn('id', $relatedProducts->pluck('id'))
+                ->latest()
+                ->limit(5 - $relatedProducts->count())
+                ->get();
+
+            $relatedProducts = $relatedProducts->concat($extra);
+        }
 
         return view('storefront.product', [
             'product' => $product,

@@ -31,6 +31,7 @@ class CartController extends Controller
         $validated = $request->validate([
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'buy_now' => ['nullable', 'boolean'],
         ]);
 
         $product = Product::query()->active()->findOrFail($validated['product_id']);
@@ -39,6 +40,10 @@ class CartController extends Controller
         }
 
         $this->cart->add($product, (int) ($validated['quantity'] ?? 1));
+
+        if ($request->boolean('buy_now')) {
+            return redirect()->route('checkout.index');
+        }
 
         return back()->with('success', "{$product->name} added to your cart.");
     }

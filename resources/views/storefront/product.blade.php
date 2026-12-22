@@ -1,112 +1,309 @@
 @extends('layouts.storefront')
 
-@section('title', $product->name.' — New Tech')
+@section('title', $product->name.' — Zagotechbd')
 
 @section('content')
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <nav class="text-xs text-slate-500 mb-6 flex items-center gap-2">
-            <a href="{{ route('home') }}" class="hover:text-indigo-600">Home</a>
+    @php
+        $discount = $product->discountPercent();
+        $savings = ($product->compare_price && (float) $product->compare_price > (float) $product->price)
+            ? (float) $product->compare_price - (float) $product->price
+            : 0;
+        $emiBase = $product->compare_price && (float) $product->compare_price > (float) $product->price
+            ? (float) $product->compare_price
+            : round((float) $product->price * 1.035);
+        $monthlyEmi = round($emiBase / 12);
+        $thumbnail = $product->thumbnailUrl();
+        $galleryUrls = collect($product->gallery ?? [])
+            ->map(fn ($img) => (str_starts_with((string) $img, 'http://') || str_starts_with((string) $img, 'https://')) ? $img : \Illuminate\Support\Facades\Storage::disk('public')->url($img))
+            ->when($thumbnail, fn ($col) => $col->prepend($thumbnail))
+            ->unique()
+            ->values();
+        $specs = is_array($product->specs) ? $product->specs : [];
+    @endphp
+
+    <div class="max-w-[1380px] mx-auto px-3 sm:px-5 py-5 space-y-6">
+        {{-- Breadcrumb --}}
+        <nav class="text-xs text-neutral-500 flex flex-wrap items-center gap-1.5">
+            <a href="{{ route('home') }}" class="hover:text-[#72BF44]">Home</a>
             <span>/</span>
-            <a href="{{ route('shop.index', ['category' => $product->category?->slug]) }}" class="hover:text-indigo-600">{{ $product->category?->name }}</a>
-            <span>/</span>
-            <span class="text-slate-900 font-medium truncate">{{ $product->name }}</span>
+            @if($product->category)
+                <a href="{{ route('shop.index', ['category' => $product->category->slug]) }}" class="hover:text-[#72BF44]">{{ $product->category->name }}</a>
+                <span>/</span>
+            @endif
+            @if($product->brand)
+                <a href="{{ route('shop.index', ['brand' => $product->brand->slug]) }}" class="hover:text-[#72BF44]">{{ $product->brand->name }}</a>
+                <span>/</span>
+            @endif
+            <span class="text-neutral-900 font-semibold truncate">{{ $product->name }}</span>
         </nav>
 
-        <div class="bg-white rounded-3xl border border-slate-200 p-6 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
-            <div class="lg:col-span-6">
-                <div class="aspect-[4/3] rounded-2xl bg-gradient-to-br from-slate-100 via-slate-50 to-indigo-50 flex flex-col items-center justify-center overflow-hidden border border-slate-100">
-                    @if($product->thumbnailUrl())
-                        <img src="{{ $product->thumbnailUrl() }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
+        {{-- Main White Product Hero Card (Stitch Product Details Design) --}}
+        <section class="bg-white rounded border border-neutral-200 p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-8">
+            {{-- Left Gallery (5 cols) --}}
+            <div class="lg:col-span-5">
+                <div class="relative aspect-[4/3] rounded border border-neutral-200 bg-neutral-50 flex items-center justify-center overflow-hidden p-4">
+                    @if($product->is_featured)
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-[2px] bg-[#FFC107] text-black text-xs font-bold">
+                            New Arrival
+                        </span>
+                    @endif
+
+                    @if($thumbnail)
+                        <img id="mainProductImage" src="{{ $thumbnail }}" alt="{{ $product->name }}" class="w-full h-full object-contain">
                     @else
-                        <svg class="w-28 h-28 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
-                        </svg>
-                        <span class="mt-3 text-sm font-medium text-slate-400 uppercase tracking-wider">{{ $product->brand?->name ?? $product->category?->name }}</span>
+                        <div class="flex flex-col items-center justify-center text-neutral-400">
+                            @include('components.category-icon', ['slug' => $product->category?->slug ?? 'tech', 'class' => 'w-28 h-28'])
+                            <span class="mt-3 text-xs font-bold uppercase tracking-wider text-neutral-400">{{ $product->brand?->name ?? $product->category?->name }}</span>
+                        </div>
                     @endif
                 </div>
+
+                @if($galleryUrls->count() > 1)
+                    <div class="mt-3 grid grid-cols-4 gap-2">
+                        @foreach($galleryUrls->take(4) as $index => $imgUrl)
+                            <button
+                                type="button"
+                                onclick="document.getElementById('mainProductImage').src='{{ $imgUrl }}'"
+                                class="aspect-[4/3] rounded border {{ $index === 0 ? 'border-[#72BF44]' : 'border-neutral-200 hover:border-[#72BF44]' }} bg-white p-1 overflow-hidden cursor-pointer transition"
+                            >
+                                <img src="{{ $imgUrl }}" alt="{{ $product->name }}" class="w-full h-full object-contain">
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
-            <div class="lg:col-span-6 flex flex-col">
-                <div class="flex flex-wrap items-center gap-2 text-xs mb-3">
+            {{-- Right Buy Box (7 cols) --}}
+            <div class="lg:col-span-7 flex flex-col">
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 leading-tight">
+                    {{ $product->name }}
+                </h1>
+
+                {{-- Metadata Pills --}}
+                <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                    <span class="px-2.5 py-1 rounded bg-neutral-100 border border-neutral-200 text-neutral-700 font-medium">
+                        SKU: <strong>{{ $product->sku }}</strong>
+                    </span>
                     @if($product->brand)
-                        <a href="{{ route('shop.index', ['brand' => $product->brand->slug]) }}" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-semibold">{{ $product->brand->name }}</a>
+                        <a href="{{ route('shop.index', ['brand' => $product->brand->slug]) }}" class="px-2.5 py-1 rounded bg-neutral-100 border border-neutral-200 text-neutral-700 hover:border-[#72BF44] font-medium">
+                            Brand: <strong>{{ $product->brand->name }}</strong>
+                        </a>
                     @endif
-                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">SKU: {{ $product->sku }}</span>
                     @if($product->stock > 0)
-                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">In Stock ({{ $product->stock }})</span>
+                        <span class="px-2.5 py-1 rounded bg-[#72BF44] text-white font-bold">
+                            In Stock &mdash; {{ $product->stock }} units
+                        </span>
                     @else
-                        <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-semibold">Out of Stock</span>
+                        <span class="px-2.5 py-1 rounded bg-[#DC3545] text-white font-bold">
+                            Out of Stock
+                        </span>
+                    @endif
+                    @if($product->warranty)
+                        <span class="px-2.5 py-1 rounded bg-neutral-100 border border-neutral-200 text-neutral-700 font-medium">
+                            {{ $product->warranty }}
+                        </span>
                     @endif
                 </div>
 
-                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">{{ $product->name }}</h1>
-                @if($product->short_description)
-                    <p class="mt-3 text-slate-600 leading-relaxed">{{ $product->short_description }}</p>
-                @endif
+                {{-- Dual Price Cards Row (Special Cash Price vs Regular / EMI Price) --}}
+                <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="rounded border-2 border-[#72BF44] bg-emerald-50/30 p-3.5 relative">
+                        @if($discount)
+                            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-[#DC3545] text-white text-[11px] font-bold">
+                                -{{ $discount }}%
+                            </span>
+                        @endif
+                        <p class="text-xs font-bold text-[#5EA632]">Special Cash Price</p>
+                        <div class="mt-1 flex items-baseline gap-2.5">
+                            <span class="text-2xl sm:text-3xl font-extrabold text-neutral-950">
+                                Tk {{ number_format((float) $product->price, 0) }}
+                            </span>
+                            @if($savings > 0)
+                                <span class="text-sm text-neutral-400 line-through">
+                                    Tk {{ number_format((float) $product->compare_price, 0) }}
+                                </span>
+                            @endif
+                        </div>
+                    </div>
 
-                <div class="mt-6 flex items-baseline gap-3">
-                    <span class="text-3xl font-bold text-slate-900">৳{{ number_format((float) $product->price, 0) }}</span>
-                    @if($product->compare_price && (float) $product->compare_price > (float) $product->price)
-                        <span class="text-lg text-slate-400 line-through">৳{{ number_format((float) $product->compare_price, 0) }}</span>
-                        <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-xs font-bold">Save {{ $product->discountPercent() }}%</span>
-                    @endif
+                    <div class="rounded border border-neutral-300 bg-neutral-50 p-3.5">
+                        <p class="text-xs font-semibold text-neutral-600">Regular / EMI Price</p>
+                        <p class="mt-1 text-xl font-extrabold text-neutral-900">
+                            Tk {{ number_format($emiBase, 0) }}
+                        </p>
+                        <p class="text-[11px] text-neutral-500 mt-0.5">
+                            0% EMI from Tk {{ number_format($monthlyEmi, 0) }}/mo for 12 months
+                        </p>
+                    </div>
                 </div>
 
-                @if($product->warranty)
-                    <div class="mt-5 rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-700 flex items-center gap-2.5">
-                        <svg class="w-5 h-5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-                        </svg>
-                        <span><strong>Warranty:</strong> {{ $product->warranty }}</span>
+                @if($savings > 0)
+                    <div class="mt-3 rounded border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-[#5B2C8D] flex items-center gap-2">
+                        <span>&#9889;</span>
+                        <span>Save Extra Tk {{ number_format($savings, 0) }} on online bKash / Card payment</span>
                     </div>
                 @endif
 
+                {{-- Key Features --}}
+                @if($specs !== [])
+                    <div class="mt-5">
+                        <h2 class="text-sm font-bold text-neutral-900 mb-2">Key Features</h2>
+                        <ul class="space-y-1.5 text-xs sm:text-sm text-neutral-700">
+                            @foreach(array_slice($specs, 0, 5, true) as $key => $val)
+                                <li class="flex items-start gap-2">
+                                    <span class="text-[#72BF44] font-bold mt-0.5">&#10003;</span>
+                                    <span><strong>{{ $key }}:</strong> {{ $val }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @elseif($product->short_description)
+                    <p class="mt-4 text-sm text-neutral-600 leading-relaxed">{{ $product->short_description }}</p>
+                @endif
+
+                {{-- Quantity Stepper + Add to Cart + Buy Now --}}
                 @if($product->stock > 0)
-                    <form action="{{ route('cart.add') }}" method="POST" class="mt-6 flex flex-wrap items-center gap-3">
+                    <form action="{{ route('cart.add') }}" method="POST" class="mt-6 flex flex-wrap items-center gap-2.5">
                         @csrf
                         <input type="hidden" name="product_id" value="{{ $product->id }}">
-                        <div class="flex items-center">
-                            <label for="quantity" class="sr-only">Quantity</label>
-                            <input id="quantity" type="number" name="quantity" value="1" min="1" max="{{ $product->stock }}" class="w-20 h-12 rounded-xl border border-slate-300 text-center font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+                        <div class="inline-flex items-center h-10 rounded border border-neutral-300 bg-white overflow-hidden">
+                            <button type="button" onclick="const el=document.getElementById('qtyInput'); el.value=Math.max(1, parseInt(el.value||1)-1)" class="w-9 h-full text-neutral-700 hover:bg-neutral-100 font-bold cursor-pointer">&minus;</button>
+                            <input id="qtyInput" type="number" name="quantity" value="1" min="1" max="{{ $product->stock }}" class="w-12 h-full text-center text-sm font-bold text-neutral-900 focus:outline-none">
+                            <button type="button" onclick="const el=document.getElementById('qtyInput'); el.value=Math.min({{ $product->stock }}, parseInt(el.value||1)+1)" class="w-9 h-full text-neutral-700 hover:bg-neutral-100 font-bold cursor-pointer">+</button>
                         </div>
-                        <button type="submit" class="flex-1 min-w-[200px] h-12 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition cursor-pointer shadow-md shadow-indigo-600/20">
+
+                        <button type="submit" class="h-10 px-6 rounded bg-[#72BF44] hover:bg-[#5EA632] text-white text-sm font-bold transition cursor-pointer">
                             Add to Cart
                         </button>
+
+                        <button type="submit" name="buy_now" value="1" class="h-10 px-6 rounded bg-black hover:bg-neutral-800 text-white text-sm font-bold transition cursor-pointer">
+                            Buy Now
+                        </button>
+
+                        <a href="{{ route('pc-builder.index') }}" class="h-10 px-4 rounded border border-[#72BF44] text-[#5EA632] hover:bg-[#72BF44] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+                            <span>Add to PC Build</span>
+                        </a>
                     </form>
                 @endif
 
-                @if($product->description)
-                    <div class="mt-8 border-t border-slate-100 pt-6">
-                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-2">Overview</h2>
-                        <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">{{ $product->description }}</p>
-                    </div>
-                @endif
+                {{-- Inline Trust Strip --}}
+                <div class="mt-6 pt-4 border-t border-neutral-100 flex flex-wrap items-center gap-5 text-xs text-neutral-600">
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="text-[#3EC327] font-bold">&#10003;</span>
+                        <span>64-District Delivery</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="text-[#3EC327] font-bold">&#10003;</span>
+                        <span>Official Brand Warranty</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="text-[#3EC327] font-bold">&#10003;</span>
+                        <span>Free Dhaka Shipping over Tk 50,000</span>
+                    </span>
+                </div>
             </div>
-        </div>
+        </section>
 
-        @if(! empty($product->specs))
-            <section class="mt-8 bg-white rounded-3xl border border-slate-200 p-6 lg:p-8">
-                <h2 class="text-xl font-bold text-slate-900 mb-5">Technical Specifications</h2>
-                <dl class="divide-y divide-slate-100">
-                    @foreach($product->specs as $label => $value)
-                        <div class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
-                            <dt class="font-medium text-slate-500">{{ $label }}</dt>
-                            <dd class="sm:col-span-2 font-semibold text-slate-900">{{ $value }}</dd>
+        {{-- Detailed Specification & Description Card --}}
+        <section class="bg-white rounded border border-neutral-200 overflow-hidden">
+            <div class="border-b border-neutral-200 px-5 flex items-center gap-6 overflow-x-auto no-scrollbar text-sm font-bold">
+                <button type="button" data-tab="spec" onclick="switchProductTab('spec')" class="product-tab py-3.5 border-b-2 border-[#72BF44] text-neutral-950 whitespace-nowrap cursor-pointer">
+                    Specification
+                </button>
+                <button type="button" data-tab="desc" onclick="switchProductTab('desc')" class="product-tab py-3.5 border-b-2 border-transparent text-neutral-500 hover:text-neutral-900 whitespace-nowrap cursor-pointer">
+                    Description
+                </button>
+                <button type="button" data-tab="warranty" onclick="switchProductTab('warranty')" class="product-tab py-3.5 border-b-2 border-transparent text-neutral-500 hover:text-neutral-900 whitespace-nowrap cursor-pointer">
+                    Warranty &amp; Support
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6">
+                {{-- Tab 1: Specification --}}
+                <div id="tab-spec" class="product-tab-panel space-y-4">
+                    <div class="rounded border border-neutral-200 overflow-hidden">
+                        <div class="bg-[#EFEFEF] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-neutral-800">
+                            Technical Specifications
                         </div>
-                    @endforeach
-                </dl>
-            </section>
-        @endif
+                        @if($specs !== [])
+                            <dl class="divide-y divide-neutral-200 text-sm">
+                                @foreach($specs as $label => $value)
+                                    <div class="grid grid-cols-1 sm:grid-cols-12 px-4 py-2.5 {{ $loop->even ? 'bg-neutral-50/70' : 'bg-white' }}">
+                                        <dt class="sm:col-span-4 font-medium text-neutral-600">{{ $label }}</dt>
+                                        <dd class="sm:col-span-8 font-semibold text-neutral-900">{{ $value }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        @else
+                            <p class="p-4 text-sm text-neutral-600">Standard manufacturer specifications apply.</p>
+                        @endif
+                    </div>
 
+                    <div class="rounded border border-neutral-200 overflow-hidden">
+                        <div class="bg-[#EFEFEF] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-neutral-800">
+                            General &amp; Warranty
+                        </div>
+                        <dl class="divide-y divide-neutral-200 text-sm">
+                            <div class="grid grid-cols-1 sm:grid-cols-12 px-4 py-2.5 bg-white">
+                                <dt class="sm:col-span-4 font-medium text-neutral-600">Product SKU</dt>
+                                <dd class="sm:col-span-8 font-semibold text-neutral-900">{{ $product->sku }}</dd>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 px-4 py-2.5 bg-neutral-50/70">
+                                <dt class="sm:col-span-4 font-medium text-neutral-600">Brand</dt>
+                                <dd class="sm:col-span-8 font-semibold text-neutral-900">{{ $product->brand?->name ?? 'Official Brand' }}</dd>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 px-4 py-2.5 bg-white">
+                                <dt class="sm:col-span-4 font-medium text-neutral-600">Warranty</dt>
+                                <dd class="sm:col-span-8 font-semibold text-neutral-900">{{ $product->warranty ?? 'Official Brand Warranty' }}</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                {{-- Tab 2: Description --}}
+                <div id="tab-desc" class="product-tab-panel hidden text-sm text-neutral-700 leading-relaxed whitespace-pre-line">
+                    {{ $product->description ?: $product->short_description ?: 'No additional description available for this product.' }}
+                </div>
+
+                {{-- Tab 3: Warranty --}}
+                <div id="tab-warranty" class="product-tab-panel hidden text-sm text-neutral-700 space-y-2 leading-relaxed">
+                    <p><strong>Warranty Coverage:</strong> {{ $product->warranty ?? 'Official Manufacturer Warranty' }}</p>
+                    <p>All products sold by Zagotechbd are 100% genuine with authorized warranty support at our Dhaka &amp; Chattogram showrooms.</p>
+                    <p>For warranty claims or technical assistance, call <strong>09612-000810</strong> or email <strong>support@zagotechbd.com</strong>.</p>
+                </div>
+            </div>
+        </section>
+
+        {{-- Related Products --}}
         @if($relatedProducts->isNotEmpty())
-            <section class="mt-14">
-                <h2 class="text-2xl font-bold text-slate-900 mb-6">Related Products</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <section>
+                <div class="ryans-section-bar">
+                    <h2 class="ryans-section-tag">Related Products</h2>
+                    <a href="{{ route('shop.index', ['category' => $product->category?->slug]) }}" class="text-xs font-semibold text-[#72BF44] hover:underline pb-1.5">
+                        View category &rsaquo;
+                    </a>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                     @foreach($relatedProducts as $related)
-                        <x-product-card :product="$related" />
+                        <x-product-card :product="$related" variant="home" />
                     @endforeach
                 </div>
             </section>
         @endif
     </div>
+
+    <script>
+        function switchProductTab(tabName) {
+            document.querySelectorAll('.product-tab-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById('tab-' + tabName)?.classList.remove('hidden');
+            document.querySelectorAll('.product-tab').forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                btn.classList.toggle('border-[#72BF44]', active);
+                btn.classList.toggle('text-neutral-950', active);
+                btn.classList.toggle('border-transparent', !active);
+                btn.classList.toggle('text-neutral-500', !active);
+            });
+        }
+    </script>
 @endsection

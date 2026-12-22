@@ -134,4 +134,22 @@ class CheckoutController extends Controller
             'order' => $order,
         ]);
     }
+
+    public function track(Request $request): View
+    {
+        $query = trim((string) $request->string('order_number'));
+        $order = null;
+
+        if ($query !== '') {
+            $order = Order::query()
+                ->with('items')
+                ->where('order_number', $query)
+                ->first();
+        }
+
+        return view('storefront.track-order', [
+            'query' => $query,
+            'order' => $order,
+        ]);
+    }
 }

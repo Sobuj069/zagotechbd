@@ -15,7 +15,7 @@ class TechShopTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_home_page_displays_categories_and_featured_products(): void
+    public function test_home_page_displays_zagotechbd_categories_and_collections(): void
     {
         $category = Category::factory()->create(['name' => 'Laptops', 'slug' => 'laptops']);
         $brand = Brand::factory()->create(['name' => 'Apple', 'slug' => 'apple']);
@@ -28,18 +28,19 @@ class TechShopTest extends TestCase
         $response = $this->get(route('home'));
 
         $response->assertOk();
-        $response->assertSee('New Tech');
+        $response->assertSee('ZAGOTECHBD');
+        $response->assertSee('System Builder');
         $response->assertSee('Laptops');
         $response->assertSee($product->name);
     }
 
-    public function test_shop_page_filters_by_category_and_search(): void
+    public function test_shop_page_filters_by_category_search_and_price_range(): void
     {
         $laptops = Category::factory()->create(['name' => 'Laptops', 'slug' => 'laptops']);
         $audio = Category::factory()->create(['name' => 'Audio', 'slug' => 'audio']);
 
-        Product::factory()->create(['category_id' => $laptops->id, 'name' => 'ThinkPad X1 Carbon']);
-        Product::factory()->create(['category_id' => $audio->id, 'name' => 'Sony WH-1000XM5']);
+        Product::factory()->create(['category_id' => $laptops->id, 'name' => 'ThinkPad X1 Carbon', 'price' => 185000]);
+        Product::factory()->create(['category_id' => $audio->id, 'name' => 'Sony WH-1000XM5', 'price' => 36500]);
 
         $this->get(route('shop.index', ['category' => 'laptops']))
             ->assertOk()
@@ -50,12 +51,18 @@ class TechShopTest extends TestCase
             ->assertOk()
             ->assertSee('Sony WH-1000XM5')
             ->assertDontSee('ThinkPad X1 Carbon');
+
+        $this->get(route('shop.index', ['min_price' => 100000, 'max_price' => 200000]))
+            ->assertOk()
+            ->assertSee('ThinkPad X1 Carbon')
+            ->assertDontSee('Sony WH-1000XM5');
     }
 
-    public function test_product_detail_page_displays_specs_and_warranty(): void
+    public function test_product_detail_page_displays_specs_emi_and_warranty(): void
     {
         $product = Product::factory()->create([
             'name' => 'AMD Ryzen 7 9800X3D',
+            'price' => 56500,
             'warranty' => '3 Years Official Warranty',
             'specs' => ['Socket' => 'AM5', 'Cores' => '8'],
         ]);
@@ -63,11 +70,23 @@ class TechShopTest extends TestCase
         $this->get(route('product.show', $product))
             ->assertOk()
             ->assertSee('AMD Ryzen 7 9800X3D')
+            ->assertSee('Special Cash Price')
             ->assertSee('3 Years Official Warranty')
             ->assertSee('AM5');
     }
 
-    public function test_cart_and_checkout_create_order_and_decrement_stock(): void
+    public function test_buy_now_adds_item_and_redirects_to_checkout(): void
+    {
+        $product = Product::factory()->create(['price' => 35000, 'stock' => 5]);
+
+        $this->post(route('cart.add'), [
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'buy_now' => 1,
+        ])->assertRedirect(route('checkout.index'));
+    }
+
+    public function test_cart_checkout_and_order_tracking_work_end_to_end(): void
     {
         $product = Product::factory()->create([
             'price' => 25000,
@@ -106,6 +125,33 @@ class TechShopTest extends TestCase
             ->assertOk()
             ->assertSee($order->order_number)
             ->assertSee('Karim Uddin');
+
+        $this->get(route('order.track', ['order_number' => $order->order_number]))
+            ->assertOk()
+            ->assertSee($order->order_number)
+            ->assertSee($product->name);
+    }
+
+    public function test_pc_builder_adds_selected_products_to_cart(): void
+    {
+        $cpu = Product::factory()->create(['name' => 'Ryzen 7 9800X3D', 'stock' => 4]);
+        $ssd = Product::factory()->create(['name' => 'Samsung 990 PRO 2TB', 'stock' => 6]);
+
+        $this->get(route('pc-builder.index'))
+            ->assertOk()
+            ->assertSee('System Builder');
+
+        $this->post(route('pc-builder.add'), [
+            'products' => [
+                $cpu->category_id => $cpu->id,
+                $ssd->category_id => $ssd->id,
+            ],
+        ])->assertRedirect(route('cart.index'));
+
+        $this->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('Ryzen 7 9800X3D')
+            ->assertSee('Samsung 990 PRO 2TB');
     }
 
     public function test_filament_admin_access_is_restricted_to_admins(): void
