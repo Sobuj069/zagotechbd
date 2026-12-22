@@ -73,10 +73,17 @@ class DatabaseSeeder extends Seeder
         $brands = [];
         foreach ($brandsData as $item) {
             $slug = Str::slug($item['name']);
-            $brands[$slug] = Brand::query()->firstOrCreate(
+            $defaultLogo = "images/brands/{$slug}.svg";
+            $brand = Brand::query()->firstOrCreate(
                 ['slug' => $slug],
-                [...$item, 'slug' => $slug, 'is_active' => true],
+                [...$item, 'slug' => $slug, 'logo' => $defaultLogo, 'is_active' => true],
             );
+
+            if (! $brand->logo && is_file(public_path($defaultLogo))) {
+                $brand->update(['logo' => $defaultLogo]);
+            }
+
+            $brands[$slug] = $brand;
         }
 
         $productsData = [

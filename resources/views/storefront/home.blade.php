@@ -176,8 +176,13 @@
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
                 @foreach($brands as $brand)
-                    <a href="{{ route('shop.index', ['brand' => $brand->slug]) }}" class="h-14 bg-white rounded border border-neutral-200 hover:border-[#72BF44] flex items-center justify-center font-extrabold text-sm tracking-wide text-neutral-800 hover:text-[#5EA632] transition shadow-2xs">
-                        {{ $brand->name }}
+                    @php $brandLogo = $brand->logoUrl(); @endphp
+                    <a href="{{ route('shop.index', ['brand' => $brand->slug]) }}" title="{{ $brand->name }}" class="group h-16 px-5 bg-white rounded border border-neutral-200 hover:border-[#72BF44] hover:shadow-sm flex items-center justify-center transition">
+                        @if($brandLogo)
+                            <img src="{{ $brandLogo }}" alt="{{ $brand->name }}" class="max-h-7 max-w-[110px] w-auto object-contain group-hover:scale-105 transition">
+                        @else
+                            <span class="font-extrabold text-sm tracking-wide text-neutral-800 group-hover:text-[#5EA632]">{{ $brand->name }}</span>
+                        @endif
                     </a>
                 @endforeach
             </div>

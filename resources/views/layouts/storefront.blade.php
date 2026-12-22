@@ -187,11 +187,21 @@
                 </a>
 
                 <div class="flex items-center gap-2">
-                    @foreach(['FB', 'YT', 'IG', 'IN', 'X'] as $social)
-                        <a href="{{ route('home') }}" class="w-7 h-7 rounded-full bg-neutral-800 hover:bg-[#72BF44] text-neutral-200 hover:text-black text-[10px] font-bold flex items-center justify-center transition">
-                            {{ $social }}
-                        </a>
-                    @endforeach
+                    <a href="{{ route('home') }}" aria-label="Facebook" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#1877F2] text-white flex items-center justify-center transition">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.5-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.43-4.92 8.43-9.94z"/></svg>
+                    </a>
+                    <a href="{{ route('home') }}" aria-label="YouTube" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#FF0000] text-white flex items-center justify-center transition">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M23.5 6.2a3.02 3.02 0 00-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.56A3.02 3.02 0 00.5 6.2 31.6 31.6 0 000 12a31.6 31.6 0 00.5 5.8 3.02 3.02 0 002.12 2.14c1.88.56 9.38.56 9.38.56s7.5 0 9.38-.56a3.02 3.02 0 002.12-2.14A31.6 31.6 0 0024 12a31.6 31.6 0 00-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+                    </a>
+                    <a href="{{ route('home') }}" aria-label="Instagram" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#E4405F] text-white flex items-center justify-center transition">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 01-1.4-.9 3.9 3.9 0 01-.9-1.4c-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.8s0-3.6.1-4.8c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.2-.1 1.6-.1 4.8-.1zM12 6.8a5.2 5.2 0 100 10.4 5.2 5.2 0 000-10.4zm0 8.6a3.4 3.4 0 110-6.8 3.4 3.4 0 010 6.8zm6.4-8.8a1.2 1.2 0 11-2.4 0 1.2 1.2 0 012.4 0z"/></svg>
+                    </a>
+                    <a href="{{ route('home') }}" aria-label="LinkedIn" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#0A66C2] text-white flex items-center justify-center transition">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h14m-.5 15.5v-5.3a3.26 3.26 0 00-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 011.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 001.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 00-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+                    </a>
+                    <a href="{{ route('home') }}" aria-label="X" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-white hover:text-black text-white flex items-center justify-center transition">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    </a>
                 </div>
 
                 <div class="flex flex-wrap gap-2">
@@ -275,8 +285,19 @@
             <div class="max-w-[1380px] mx-auto px-3 sm:px-5 py-4 flex flex-col lg:flex-row items-center justify-between gap-4">
                 <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2 text-xs">
                     <span class="text-neutral-300 font-semibold mr-1">Pay With:</span>
-                    @foreach(['bKash', 'Nagad', 'Rocket', 'Upay', 'Visa', 'Mastercard', 'Amex', 'BanglaQR'] as $gateway)
-                        <span class="px-2.5 py-1 rounded bg-white text-neutral-900 font-bold text-[11px] tracking-tight">{{ $gateway }}</span>
+                    @foreach([
+                        ['file' => 'bkash.svg', 'name' => 'bKash'],
+                        ['file' => 'nagad.svg', 'name' => 'Nagad'],
+                        ['file' => 'rocket.svg', 'name' => 'Rocket'],
+                        ['file' => 'upay.svg', 'name' => 'Upay'],
+                        ['file' => 'visa.svg', 'name' => 'Visa'],
+                        ['file' => 'mastercard.svg', 'name' => 'Mastercard'],
+                        ['file' => 'amex.svg', 'name' => 'American Express'],
+                        ['file' => 'banglaqr.svg', 'name' => 'Bangla QR'],
+                    ] as $gateway)
+                        <span title="{{ $gateway['name'] }}" class="h-8 px-2.5 rounded bg-white inline-flex items-center justify-center">
+                            <img src="{{ asset('images/payments/'.$gateway['file']) }}" alt="{{ $gateway['name'] }}" class="max-h-5 max-w-[54px] w-auto object-contain">
+                        </span>
                     @endforeach
                 </div>
                 <p class="text-xs text-neutral-500 text-center lg:text-right">

@@ -17,8 +17,8 @@ class BrandsTable
         return $table
             ->columns([
                 ImageColumn::make('logo')
-                    ->disk('public')
-                    ->circular(),
+                    ->getStateUsing(fn ($record) => $record->logoUrl())
+                    ->height(28),
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable()
