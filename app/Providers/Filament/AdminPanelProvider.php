@@ -38,6 +38,41 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(<<<'HTML'
                     <style>
+                        /* Seamless Deep Blue Topbar & Brand Header */
+                        .fi-topbar-ctn,
+                        .fi-topbar,
+                        .fi-topbar-start,
+                        .fi-topbar-end {
+                            background-color: #091930 !important;
+                            border-bottom: 1.5px solid #1e3a5f !important;
+                        }
+                        .fi-topbar .fi-logo,
+                        .fi-topbar-start a,
+                        .fi-topbar-start span,
+                        .fi-topbar-open-sidebar-btn,
+                        .fi-topbar-close-sidebar-btn,
+                        .fi-topbar-open-collapse-sidebar-btn,
+                        .fi-topbar-close-collapse-sidebar-btn,
+                        .fi-topbar-open-sidebar-btn svg,
+                        .fi-topbar-close-sidebar-btn svg,
+                        .fi-topbar-open-collapse-sidebar-btn svg,
+                        .fi-topbar-close-collapse-sidebar-btn svg {
+                            color: #ffffff !important;
+                        }
+                        .fi-topbar .fi-global-search-field .fi-input-wrp {
+                            background-color: rgba(255, 255, 255, 0.1) !important;
+                            border: 1px solid #335c85 !important;
+                        }
+                        .fi-topbar .fi-global-search-field input {
+                            color: #ffffff !important;
+                        }
+                        .fi-topbar .fi-global-search-field input::placeholder {
+                            color: #93c5fd !important;
+                        }
+                        .fi-topbar .fi-global-search-field svg {
+                            color: #93c5fd !important;
+                        }
+
                         /* Deep Blue Filament Admin Sidebar */
                         .fi-sidebar {
                             background: linear-gradient(180deg, #0b1f3a 0%, #0f294a 100%) !important;
