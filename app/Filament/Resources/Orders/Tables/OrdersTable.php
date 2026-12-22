@@ -12,6 +12,7 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -119,6 +120,12 @@ class OrdersTable
                             ->{$result['success'] ? 'success' : 'danger'}()
                             ->send();
                     }),
+                Action::make('print_label')
+                    ->label('Label')
+                    ->icon('heroicon-o-printer')
+                    ->color('gray')
+                    ->url(fn ($record): string => route('admin.orders.labels', ['ids' => $record->id]))
+                    ->openUrlInNewTab(),
                 EditAction::make(),
                 Action::make('block_phone')
                     ->label('Block')
@@ -133,34 +140,105 @@ class OrdersTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('bulk_send_courier')
-                        ->label('Send Selected to Courier')
+                        ->label('Send to Courier')
                         ->icon('heroicon-o-truck')
                         ->color('success')
-                        ->visible(fn (): bool => app(CourierManager::class)->defaultProvider() !== null)
-                        ->requiresConfirmation()
-                        ->action(function (Collection $records): void {
+                        ->modalHeading('Send Selected Orders to Courier')
+                        ->modalDescription('Choose Steadfast or Pathao. Orders already assigned a consignment ID will be skipped automatically.')
+                        ->schema([
+                            Select::make('provider')
+                                ->label('Select Courier')
+                                ->options(function (): array {
+                                    $manager = app(CourierManager::class);
+
+                                    return [
+                                        'steadfast' => 'Steadfast Courier'.($manager->steadfast->isEnabled() ? ' (Active)' : ' (Not Configured)'),
+                                        'pathao' => 'Pathao Courier'.($manager->pathao->isEnabled() ? ' (Active)' : ' (Not Configured)'),
+                                    ];
+                                })
+                                ->default(fn (): string => app(CourierManager::class)->defaultProvider() ?: 'steadfast')
+                                ->required(),
+                        ])
+                        ->deselectRecordsAfterCompletion()
+                        ->action(function (Collection $records, array $data): void {
                             $manager = app(CourierManager::class);
-                            $provider = $manager->defaultProvider();
-                            if (! $provider) {
-                                Notification::make()->title('No courier configured')->danger()->send();
+                            $provider = (string) ($data['provider'] ?? '');
+                            $isEnabled = match ($provider) {
+                                'steadfast' => $manager->steadfast->isEnabled(),
+                                'pathao' => $manager->pathao->isEnabled(),
+                                default => false,
+                            };
+
+                            if (! $isEnabled) {
+                                Notification::make()
+                                    ->title(ucfirst($provider).' is not configured yet')
+                                    ->body('Please save your API credentials in Sales → Courier Settings first.')
+                                    ->warning()
+                                    ->actions([
+                                        Action::make('open_courier_settings')
+                                            ->label('Open Courier Settings')
+                                            ->url(url('/admin/courier-settings')),
+                                    ])
+                                    ->send();
 
                                 return;
                             }
 
                             $ok = 0;
+                            $skipped = 0;
                             $fail = 0;
+                            $lastError = '';
+
                             foreach ($records as $record) {
                                 if ($record->courier_consignment_id) {
+                                    $skipped++;
+
                                     continue;
                                 }
                                 $res = $manager->send($record, $provider);
-                                $res['success'] ? $ok++ : $fail++;
+                                if ($res['success']) {
+                                    $ok++;
+                                } else {
+                                    $fail++;
+                                    $lastError = (string) ($res['message'] ?? 'Unknown error');
+                                }
+                            }
+
+                            $summary = "Sent: {$ok} · Skipped: {$skipped} · Failed: {$fail}";
+                            if ($fail > 0 && $lastError !== '') {
+                                $summary .= " — {$lastError}";
                             }
 
                             Notification::make()
-                                ->title("Bulk {$provider} dispatch finished")
-                                ->body("Sent: {$ok}, Failed: {$fail}")
+                                ->title(ucfirst($provider).' Bulk Dispatch Complete')
+                                ->body($summary)
                                 ->{$fail > 0 ? 'warning' : 'success'}()
+                                ->send();
+                        }),
+                    BulkAction::make('bulk_print_labels')
+                        ->label('Print Labels')
+                        ->icon('heroicon-o-printer')
+                        ->color('info')
+                        ->action(function (Collection $records, $livewire): void {
+                            $ids = $records->pluck('id')->implode(',');
+                            if ($ids === '') {
+                                return;
+                            }
+
+                            $url = route('admin.orders.labels', ['ids' => $ids]);
+                            $safeUrl = json_encode($url);
+                            $livewire->js("window.open({$safeUrl}, '_blank');");
+
+                            Notification::make()
+                                ->title("Ready to print {$records->count()} label(s)")
+                                ->body('If a new tab did not open automatically, click the button below.')
+                                ->success()
+                                ->actions([
+                                    Action::make('open_labels')
+                                        ->label('Open Print Preview')
+                                        ->url($url)
+                                        ->openUrlInNewTab(),
+                                ])
                                 ->send();
                         }),
                     DeleteBulkAction::make(),

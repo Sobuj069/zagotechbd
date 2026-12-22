@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Filament\Pages\CourierSettings;
 use App\Filament\Pages\TrafficAnalytics;
+use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Models\AnalyticsSession;
 use App\Models\Category;
 use App\Models\Order;
@@ -223,5 +224,84 @@ class CustomerCourierLeadTest extends TestCase
         $this->assertTrue($resPt['success']);
         $this->assertSame('PTH-789012', $order2->fresh()->courier_consignment_id);
         $this->assertSame(OrderStatus::Shipped, $order2->fresh()->status);
+    }
+
+    public function test_bulk_courier_dispatch_and_label_printing_from_orders_list(): void
+    {
+        Http::fake([
+            'portal.packzy.com/api/v1/create_order' => Http::response([
+                'status' => 200,
+                'message' => 'Consignment created.',
+                'consignment' => [
+                    'consignment_id' => 778899,
+                    'tracking_code' => 'STF-BULK-1',
+                    'status' => 'in_review',
+                ],
+            ]),
+        ]);
+
+        SiteSetting::setMany([
+            'steadfast_enabled' => '1',
+            'steadfast_api_key' => 'sf-key-bulk',
+            'steadfast_secret_key' => 'sf-secret-bulk',
+        ]);
+
+        $admin = User::factory()->create(['is_admin' => true]);
+        $customer = User::factory()->create(['is_admin' => false]);
+
+        $orderA = Order::query()->create([
+            'customer_name' => 'Tanvir Hossain',
+            'customer_email' => 'tanvir@example.com',
+            'customer_phone' => '01755667788',
+            'shipping_address' => 'Uttara Sector 11',
+            'city' => 'Dhaka',
+            'payment_method' => PaymentMethod::Cod,
+            'payment_status' => PaymentStatus::Unpaid,
+            'status' => OrderStatus::Pending,
+            'subtotal' => 3000,
+            'shipping_cost' => 60,
+            'total' => 3060,
+        ]);
+
+        $orderB = Order::query()->create([
+            'customer_name' => 'Sadia Afrin',
+            'customer_email' => 'sadia@example.com',
+            'customer_phone' => '01855667788',
+            'shipping_address' => 'Dhanmondi 8',
+            'city' => 'Dhaka',
+            'payment_method' => PaymentMethod::Cod,
+            'payment_status' => PaymentStatus::Paid,
+            'status' => OrderStatus::Processing,
+            'subtotal' => 1500,
+            'shipping_cost' => 60,
+            'total' => 1560,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ListOrders::class)
+            ->callTableBulkAction('bulk_send_courier', [$orderA, $orderB], data: ['provider' => 'steadfast'])
+            ->assertNotified();
+
+        $this->assertSame('steadfast', $orderA->fresh()->courier_provider);
+        $this->assertSame('778899', $orderA->fresh()->courier_consignment_id);
+
+        // Label printing works for both thermal & A4 grids and blocks non-admins
+        $this->actingAs($customer)
+            ->get(route('admin.orders.labels', ['ids' => "{$orderA->id},{$orderB->id}"]))
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.labels', ['ids' => "{$orderA->id},{$orderB->id}", 'layout' => 'thermal']))
+            ->assertOk()
+            ->assertSee('Tanvir Hossain')
+            ->assertSee('Sadia Afrin')
+            ->assertSee('STF-BULK-1')
+            ->assertSee('PAID')
+            ->assertSee('<svg', escape: false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.labels', ['ids' => $orderA->id, 'layout' => 'a4']))
+            ->assertOk()
+            ->assertSee('layout-a4');
     }
 }
