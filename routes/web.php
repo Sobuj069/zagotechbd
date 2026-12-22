@@ -5,8 +5,10 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\OrderInvoiceController;
 use App\Http\Controllers\OrderLabelController;
 use App\Http\Controllers\PcBuilderController;
+use App\Http\Controllers\ProductBarcodeController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SitemapController;
@@ -56,4 +58,6 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/account/password', [CustomerAuthController::class, 'updatePassword'])->name('customer.password.update');
     Route::post('/logout', [CustomerAuthController::class, 'logout'])->name('customer.logout');
     Route::get('/orders/print-labels', [OrderLabelController::class, 'show'])->name('admin.orders.labels');
+    Route::get('/orders/print-invoices', [OrderInvoiceController::class, 'show'])->name('admin.orders.invoices');
+    Route::get('/products/print-barcodes', [ProductBarcodeController::class, 'show'])->name('admin.products.barcodes');
 });

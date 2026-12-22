@@ -46,6 +46,11 @@ class ProductForm
                             ->label('SKU')
                             ->required()
                             ->unique(ignoreRecord: true),
+                        TextInput::make('barcode')
+                            ->label('Barcode (Optional)')
+                            ->maxLength(80)
+                            ->placeholder('Leave blank to auto-generate')
+                            ->helperText('Custom EAN/Code128 barcode. Auto-generated using Barcode Designer prefix if blank.'),
                         TextInput::make('warranty')
                             ->placeholder('e.g. 2 Years Official Warranty'),
                         TextInput::make('short_description')

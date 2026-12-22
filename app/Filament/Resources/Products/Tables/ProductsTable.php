@@ -2,15 +2,20 @@
 
 namespace App\Filament\Resources\Products\Tables;
 
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 
 class ProductsTable
 {
@@ -37,6 +42,12 @@ class ProductsTable
                     ->label('SKU')
                     ->searchable()
                     ->color('gray'),
+                TextColumn::make('barcode')
+                    ->label('Barcode')
+                    ->getStateUsing(fn ($record): string => $record->barcodeValue())
+                    ->searchable()
+                    ->copyable()
+                    ->toggleable(),
                 TextColumn::make('category.name')
                     ->badge()
                     ->sortable(),
@@ -77,10 +88,49 @@ class ProductsTable
                     ->label('Active'),
             ])
             ->recordActions([
+                Action::make('print_barcode')
+                    ->label('Barcode')
+                    ->icon('heroicon-o-qr-code')
+                    ->color('info')
+                    ->url(fn ($record): string => route('admin.products.barcodes', ['ids' => $record->id, 'copies' => 1]))
+                    ->openUrlInNewTab(),
                 EditAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    BulkAction::make('bulk_print_barcodes')
+                        ->label('Print Barcodes')
+                        ->icon('heroicon-o-qr-code')
+                        ->color('info')
+                        ->modalHeading('Print Product Barcodes')
+                        ->schema([
+                            TextInput::make('copies')
+                                ->label('Copies per Product')
+                                ->numeric()
+                                ->default(1)
+                                ->minValue(1)
+                                ->maxValue(100)
+                                ->required(),
+                        ])
+                        ->action(function (Collection $records, array $data, $livewire): void {
+                            $ids = $records->pluck('id')->implode(',');
+                            $copies = max(1, min(100, (int) ($data['copies'] ?? 1)));
+                            $url = route('admin.products.barcodes', ['ids' => $ids, 'copies' => $copies]);
+                            $safeUrl = json_encode($url);
+                            $livewire->js("window.open({$safeUrl}, '_blank');");
+
+                            Notification::make()
+                                ->title("Ready to print barcodes ({$records->count()} product(s) × {$copies})")
+                                ->body('Uses your custom Barcode Designer layout.')
+                                ->success()
+                                ->actions([
+                                    Action::make('open_barcodes')
+                                        ->label('Open Barcodes')
+                                        ->url($url)
+                                        ->openUrlInNewTab(),
+                                ])
+                                ->send();
+                        }),
                     DeleteBulkAction::make(),
                 ]),
             ]);

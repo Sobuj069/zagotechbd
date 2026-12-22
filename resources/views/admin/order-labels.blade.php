@@ -232,6 +232,12 @@
             <a href="{{ route('admin.orders.labels', ['ids' => $idsQuery, 'layout' => 'a4']) }}" class="btn btn-outline {{ $layout === 'a4' ? 'active' : '' }}">
                 A4 Grid (2-col)
             </a>
+            <a href="{{ route('admin.orders.invoices', ['ids' => $idsQuery, 'paper' => 'a4']) }}" class="btn btn-outline">
+                Invoice (A4/A5)
+            </a>
+            <a href="{{ url('/admin/barcode-studio') }}" class="btn btn-outline">
+                Barcode Designer
+            </a>
             <button type="button" class="btn btn-green" onclick="window.print()">
                 &#128424; Print Labels
             </button>

@@ -126,6 +126,12 @@ class OrdersTable
                     ->color('gray')
                     ->url(fn ($record): string => route('admin.orders.labels', ['ids' => $record->id]))
                     ->openUrlInNewTab(),
+                Action::make('print_invoice')
+                    ->label('Invoice')
+                    ->icon('heroicon-o-document-text')
+                    ->color('info')
+                    ->url(fn ($record): string => route('admin.orders.invoices', ['ids' => $record->id, 'paper' => 'a4']))
+                    ->openUrlInNewTab(),
                 EditAction::make(),
                 Action::make('block_phone')
                     ->label('Block')
@@ -236,6 +242,44 @@ class OrdersTable
                                 ->actions([
                                     Action::make('open_labels')
                                         ->label('Open Print Preview')
+                                        ->url($url)
+                                        ->openUrlInNewTab(),
+                                ])
+                                ->send();
+                        }),
+                    BulkAction::make('bulk_print_invoices')
+                        ->label('Print Invoices (A4/A5)')
+                        ->icon('heroicon-o-document-text')
+                        ->color('primary')
+                        ->modalHeading('Print Order Invoices')
+                        ->schema([
+                            Select::make('paper')
+                                ->label('Paper Size')
+                                ->options([
+                                    'a4' => 'A4 (Full Page — 210×297 mm)',
+                                    'a5' => 'A5 (Compact — 148×210 mm)',
+                                ])
+                                ->default('a4')
+                                ->required(),
+                        ])
+                        ->action(function (Collection $records, array $data, $livewire): void {
+                            $ids = $records->pluck('id')->implode(',');
+                            if ($ids === '') {
+                                return;
+                            }
+
+                            $paper = ($data['paper'] ?? 'a4') === 'a5' ? 'a5' : 'a4';
+                            $url = route('admin.orders.invoices', ['ids' => $ids, 'paper' => $paper]);
+                            $safeUrl = json_encode($url);
+                            $livewire->js("window.open({$safeUrl}, '_blank');");
+
+                            Notification::make()
+                                ->title("Ready to print {$records->count()} ".strtoupper($paper).' invoice(s)')
+                                ->body('Click below if a new tab did not open automatically.')
+                                ->success()
+                                ->actions([
+                                    Action::make('open_invoices')
+                                        ->label('Open Invoices')
                                         ->url($url)
                                         ->openUrlInNewTab(),
                                 ])

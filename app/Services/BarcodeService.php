@@ -2,8 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\SiteSetting;
+
 class BarcodeService
 {
+    public const string DESIGN_KEY = 'barcode_design_json';
+
     /**
      * ISO/IEC 15417 Code 128 module width patterns (indices 0..106).
      *
@@ -35,6 +39,201 @@ class BarcodeService
     ];
 
     /**
+     * Full A-to-Z MS Word-style barcode sticker design defaults.
+     *
+     * @return array<string, mixed>
+     */
+    public static function defaultDesignConfig(): array
+    {
+        return [
+            'width_mm' => 50,
+            'height_mm' => 30,
+            'padding_mm' => 2.5,
+            'gap_mm' => 3,
+            'border_style' => 'solid',
+            'border_width' => 1,
+            'border_color' => '#0f172a',
+            'border_radius' => 3,
+            'bg_color' => '#ffffff',
+            'text_color' => '#0f172a',
+            'bar_color' => '#000000',
+            'brand_color' => '#0f172a',
+            'price_color' => '#0f172a',
+            'font_family' => 'mono',
+            'text_align' => 'center',
+            'barcode_prefix' => 'ZGO',
+            'bar_height' => 34,
+            'bar_width' => 1.4,
+            'quiet_zone' => 8,
+            'brand_text' => 'ZAGOTECHBD',
+            'brand_size' => 9,
+            'brand_bold' => true,
+            'brand_italic' => false,
+            'brand_uppercase' => true,
+            'title_size' => 9,
+            'title_bold' => true,
+            'title_italic' => false,
+            'code_size' => 9,
+            'code_spacing' => 1.2,
+            'code_bold' => true,
+            'meta_size' => 8,
+            'price_size' => 10,
+            'price_bold' => true,
+            'price_prefix' => '৳',
+            'show_brand' => true,
+            'show_title' => true,
+            'show_barcode' => true,
+            'show_code' => true,
+            'show_sku' => true,
+            'show_price' => true,
+            'sheet_layout' => 'grid',
+            'sheet_columns' => 3,
+            'custom_note' => '',
+        ];
+    }
+
+    /**
+     * Retrieve saved barcode design merged with defaults.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getDesignConfig(): array
+    {
+        $defaults = self::defaultDesignConfig();
+
+        try {
+            $raw = (string) SiteSetting::getValue(self::DESIGN_KEY, '');
+            if ($raw !== '') {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) {
+                    return array_merge($defaults, $decoded);
+                }
+            }
+        } catch (\Throwable) {
+        }
+
+        return $defaults;
+    }
+
+    /**
+     * Sanitize and save custom MS Word-style barcode design config.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    public static function saveDesignConfig(array $input): array
+    {
+        $current = self::getDesignConfig();
+        $allowedFonts = ['mono', 'sans', 'serif', 'modern', 'condensed'];
+        $allowedBorders = ['solid', 'dashed', 'dotted', 'none'];
+        $allowedAligns = ['left', 'center', 'right'];
+        $allowedLayouts = ['grid', 'thermal'];
+
+        $hex = fn (mixed $val, string $fallback): string => is_string($val) && preg_match('/^#[0-9a-fA-F]{6}$/', trim($val))
+            ? strtolower(trim($val))
+            : $fallback;
+
+        $prefix = preg_replace('/[^A-Za-z0-9\-]/', '', trim((string) ($input['barcode_prefix'] ?? $current['barcode_prefix']))) ?? '';
+
+        $merged = [
+            'width_mm' => round(max(25, min(120, (float) ($input['width_mm'] ?? $current['width_mm']))), 1),
+            'height_mm' => round(max(15, min(160, (float) ($input['height_mm'] ?? $current['height_mm']))), 1),
+            'padding_mm' => round(max(0.5, min(12, (float) ($input['padding_mm'] ?? $current['padding_mm']))), 1),
+            'gap_mm' => round(max(0, min(12, (float) ($input['gap_mm'] ?? $current['gap_mm']))), 1),
+            'border_style' => in_array($input['border_style'] ?? $current['border_style'], $allowedBorders, true)
+                ? (string) ($input['border_style'] ?? $current['border_style'])
+                : 'solid',
+            'border_width' => max(0, min(4, (int) ($input['border_width'] ?? $current['border_width']))),
+            'border_color' => $hex($input['border_color'] ?? null, (string) $current['border_color']),
+            'border_radius' => max(0, min(16, (int) ($input['border_radius'] ?? $current['border_radius']))),
+            'bg_color' => $hex($input['bg_color'] ?? null, (string) $current['bg_color']),
+            'text_color' => $hex($input['text_color'] ?? null, (string) $current['text_color']),
+            'bar_color' => $hex($input['bar_color'] ?? null, (string) $current['bar_color']),
+            'brand_color' => $hex($input['brand_color'] ?? null, (string) $current['brand_color']),
+            'price_color' => $hex($input['price_color'] ?? null, (string) $current['price_color']),
+            'font_family' => in_array($input['font_family'] ?? $current['font_family'], $allowedFonts, true)
+                ? (string) ($input['font_family'] ?? $current['font_family'])
+                : 'mono',
+            'text_align' => in_array($input['text_align'] ?? $current['text_align'], $allowedAligns, true)
+                ? (string) ($input['text_align'] ?? $current['text_align'])
+                : 'center',
+            'barcode_prefix' => $prefix !== '' ? strtoupper(substr($prefix, 0, 8)) : 'ZGO',
+            'bar_height' => max(14, min(90, (int) ($input['bar_height'] ?? $current['bar_height']))),
+            'bar_width' => round(max(0.8, min(3.0, (float) ($input['bar_width'] ?? $current['bar_width']))), 2),
+            'quiet_zone' => max(4, min(16, (int) ($input['quiet_zone'] ?? $current['quiet_zone']))),
+            'brand_text' => mb_substr(trim((string) ($input['brand_text'] ?? $current['brand_text'])), 0, 60),
+            'brand_size' => max(6, min(20, (int) ($input['brand_size'] ?? $current['brand_size']))),
+            'brand_bold' => filter_var($input['brand_bold'] ?? $current['brand_bold'], FILTER_VALIDATE_BOOLEAN),
+            'brand_italic' => filter_var($input['brand_italic'] ?? $current['brand_italic'], FILTER_VALIDATE_BOOLEAN),
+            'brand_uppercase' => filter_var($input['brand_uppercase'] ?? $current['brand_uppercase'], FILTER_VALIDATE_BOOLEAN),
+            'title_size' => max(6, min(22, (int) ($input['title_size'] ?? $current['title_size']))),
+            'title_bold' => filter_var($input['title_bold'] ?? $current['title_bold'], FILTER_VALIDATE_BOOLEAN),
+            'title_italic' => filter_var($input['title_italic'] ?? $current['title_italic'], FILTER_VALIDATE_BOOLEAN),
+            'code_size' => max(6, min(22, (int) ($input['code_size'] ?? $current['code_size']))),
+            'code_spacing' => round(max(0, min(6, (float) ($input['code_spacing'] ?? $current['code_spacing']))), 1),
+            'code_bold' => filter_var($input['code_bold'] ?? $current['code_bold'], FILTER_VALIDATE_BOOLEAN),
+            'meta_size' => max(6, min(16, (int) ($input['meta_size'] ?? $current['meta_size']))),
+            'price_size' => max(6, min(22, (int) ($input['price_size'] ?? $current['price_size']))),
+            'price_bold' => filter_var($input['price_bold'] ?? $current['price_bold'], FILTER_VALIDATE_BOOLEAN),
+            'price_prefix' => mb_substr((string) ($input['price_prefix'] ?? $current['price_prefix']), 0, 12),
+            'show_brand' => filter_var($input['show_brand'] ?? $current['show_brand'], FILTER_VALIDATE_BOOLEAN),
+            'show_title' => filter_var($input['show_title'] ?? $current['show_title'], FILTER_VALIDATE_BOOLEAN),
+            'show_barcode' => filter_var($input['show_barcode'] ?? $current['show_barcode'], FILTER_VALIDATE_BOOLEAN),
+            'show_code' => filter_var($input['show_code'] ?? $current['show_code'], FILTER_VALIDATE_BOOLEAN),
+            'show_sku' => filter_var($input['show_sku'] ?? $current['show_sku'], FILTER_VALIDATE_BOOLEAN),
+            'show_price' => filter_var($input['show_price'] ?? $current['show_price'], FILTER_VALIDATE_BOOLEAN),
+            'sheet_layout' => in_array($input['sheet_layout'] ?? $current['sheet_layout'], $allowedLayouts, true)
+                ? (string) ($input['sheet_layout'] ?? $current['sheet_layout'])
+                : 'grid',
+            'sheet_columns' => max(1, min(6, (int) ($input['sheet_columns'] ?? $current['sheet_columns']))),
+            'custom_note' => mb_substr(trim((string) ($input['custom_note'] ?? $current['custom_note'])), 0, 80),
+        ];
+
+        SiteSetting::setMany([self::DESIGN_KEY => json_encode($merged)]);
+
+        return $merged;
+    }
+
+    /**
+     * Reset barcode design back to clean factory defaults.
+     *
+     * @return array<string, mixed>
+     */
+    public static function resetDesignConfig(): array
+    {
+        $defaults = self::defaultDesignConfig();
+        SiteSetting::setMany([self::DESIGN_KEY => json_encode($defaults)]);
+
+        return $defaults;
+    }
+
+    public static function fontStack(string $fontKey): string
+    {
+        return match ($fontKey) {
+            'sans' => "'Inter', 'Segoe UI', Arial, sans-serif",
+            'serif' => "Georgia, 'Times New Roman', serif",
+            'modern' => "'Segoe UI', Futura, 'Trebuchet MS', sans-serif",
+            'condensed' => "'Arial Narrow', 'Roboto Condensed', Arial, sans-serif",
+            default => 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+        };
+    }
+
+    public static function formatProductCode(int $productId, ?string $prefix = null): string
+    {
+        if ($prefix === null) {
+            $cfg = self::getDesignConfig();
+            $prefix = (string) ($cfg['barcode_prefix'] ?? 'ZGO');
+        }
+
+        $cleanPrefix = preg_replace('/[^A-Za-z0-9\-]/', '', trim($prefix)) ?? '';
+        if ($cleanPrefix === '') {
+            $cleanPrefix = 'ZGO';
+        }
+
+        return strtoupper($cleanPrefix).str_pad((string) $productId, 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
      * Encode ASCII text into Code 128B symbol indices.
      *
      * @return array<int, int>
@@ -63,18 +262,24 @@ class BarcodeService
     }
 
     /**
-     * Render a crisp offline-ready Code 128B SVG barcode.
+     * Render a crisp offline-ready Code 128B SVG barcode with full color/size customization.
      */
-    public function renderSvg(string $value, int $height = 44, float $barWidth = 1.6, bool $showText = true): string
-    {
+    public function renderSvg(
+        string $value,
+        int $height = 44,
+        float $barWidth = 1.6,
+        bool $showText = true,
+        string $barColor = '#000000',
+        string $bgColor = '#ffffff',
+        int $quietZone = 8,
+    ): string {
         $clean = preg_replace('/[^\x20-\x7E]/', '', trim($value)) ?? '';
         if ($clean === '') {
             return '';
         }
 
         $symbols = $this->encodeCode128B($clean);
-        $quietZone = 8;
-        $x = $quietZone;
+        $x = max(4, $quietZone);
         $rects = [];
 
         foreach ($symbols as $symbolIndex) {
@@ -94,27 +299,31 @@ class BarcodeService
             }
         }
 
-        $totalWidth = ($x + $quietZone) * $barWidth;
+        $totalWidth = ($x + max(4, $quietZone)) * $barWidth;
         $textBlockHeight = $showText ? 15 : 0;
         $svgHeight = $height + $textBlockHeight;
         $escapedText = htmlspecialchars($clean, ENT_QUOTES, 'UTF-8');
+        $safeBar = preg_match('/^#[0-9a-fA-F]{6}$/', $barColor) ? $barColor : '#000000';
+        $safeBg = preg_match('/^#[0-9a-fA-F]{6}$/', $bgColor) ? $bgColor : '#ffffff';
 
         $textSvg = $showText
             ? sprintf(
-                '<text x="%s" y="%d" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#111111" letter-spacing="1">%s</text>',
+                '<text x="%s" y="%d" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="%s" letter-spacing="1">%s</text>',
                 rtrim(rtrim(number_format($totalWidth / 2, 2, '.', ''), '0'), '.'),
                 $height + 12,
+                $safeBar,
                 $escapedText
             )
             : '';
 
         return sprintf(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s %d" width="100%%" height="%d" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Barcode %s" style="display:block;margin:0 auto;max-width:%spx;background:#ffffff;"><g fill="#000000">%s</g>%s</svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s %d" width="100%%" height="%d" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Barcode %s" style="display:block;margin:0 auto;max-width:100%%;background:%s;"><g fill="%s">%s</g>%s</svg>',
             rtrim(rtrim(number_format($totalWidth, 2, '.', ''), '0'), '.'),
             $svgHeight,
             $svgHeight,
             $escapedText,
-            rtrim(rtrim(number_format($totalWidth * 1.35, 0, '.', ''), '0'), '.'),
+            $safeBg,
+            $safeBar,
             implode('', $rects),
             $textSvg
         );

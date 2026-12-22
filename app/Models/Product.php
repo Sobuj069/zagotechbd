@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\BarcodeService;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
     'name',
     'slug',
     'sku',
+    'barcode',
     'short_description',
     'description',
     'specs',
@@ -149,5 +151,15 @@ class Product extends Model
         }
 
         return array_values(array_unique($urls));
+    }
+
+    public function barcodeValue(): string
+    {
+        $custom = trim((string) $this->barcode);
+        if ($custom !== '') {
+            return $custom;
+        }
+
+        return BarcodeService::formatProductCode((int) $this->id);
     }
 }

@@ -17,8 +17,14 @@ class EditOrder extends EditRecord
             Action::make('print_label')
                 ->label('Print Label')
                 ->icon('heroicon-o-printer')
-                ->color('info')
+                ->color('gray')
                 ->url(fn (): string => route('admin.orders.labels', ['ids' => $this->record->id]))
+                ->openUrlInNewTab(),
+            Action::make('print_invoice')
+                ->label('Print Invoice (A4/A5)')
+                ->icon('heroicon-o-document-text')
+                ->color('info')
+                ->url(fn (): string => route('admin.orders.invoices', ['ids' => $this->record->id, 'paper' => 'a4']))
                 ->openUrlInNewTab(),
             DeleteAction::make(),
         ];
