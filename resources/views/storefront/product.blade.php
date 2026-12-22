@@ -280,6 +280,70 @@
             </div>
         </section>
 
+        {{-- Customer Product Reviews Section --}}
+        @php
+            $reviews = $product->relationLoaded('approvedReviews') ? $product->approvedReviews : $product->approvedReviews()->get();
+            $avgRating = $reviews->count() > 0 ? round((float) $reviews->avg('rating'), 1) : 0;
+        @endphp
+        <section class="bg-white rounded border border-neutral-200 p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-neutral-200">
+                <div>
+                    <h2 class="text-lg font-extrabold text-neutral-900">Customer Reviews</h2>
+                    <p class="text-xs text-neutral-500 mt-0.5">
+                        @if($reviews->count() > 0)
+                            <span class="text-[#FFC107] font-bold">{{ str_repeat('★', (int) round($avgRating)) }}</span>
+                            <strong>{{ $avgRating }}/5</strong> based on {{ $reviews->count() }} verified {{ \Illuminate\Support\Str::plural('review', $reviews->count()) }}
+                        @else
+                            No reviews yet — be the first to review this product!
+                        @endif
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 space-y-3">
+                    @forelse($reviews as $review)
+                        <div class="rounded border border-neutral-200 bg-[#FAFAFA] p-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-sm text-neutral-900">{{ $review->reviewer_name }}</span>
+                                <span class="text-xs text-[#FFC107] font-bold">{{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}</span>
+                            </div>
+                            @if($review->title)
+                                <p class="text-xs font-bold text-neutral-800 mt-1">{{ $review->title }}</p>
+                            @endif
+                            <p class="text-xs sm:text-sm text-neutral-600 mt-1 leading-relaxed">{{ $review->comment }}</p>
+                            <p class="text-[10px] text-neutral-400 mt-2">{{ $review->created_at?->format('d M Y') }}</p>
+                        </div>
+                    @empty
+                        <p class="text-sm text-neutral-500">Share your experience using this product to help other buyers.</p>
+                    @endforelse
+                </div>
+
+                <div class="lg:col-span-5">
+                    <form action="{{ route('product.review', $product) }}" method="POST" class="rounded border border-neutral-200 bg-neutral-50 p-4 space-y-3">
+                        @csrf
+                        <h3 class="text-sm font-extrabold text-neutral-900">Write a Review</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="text" name="reviewer_name" value="{{ old('reviewer_name') }}" placeholder="Your Name *" required class="h-9 px-3 rounded border border-neutral-300 bg-white text-xs">
+                            <input type="email" name="reviewer_email" value="{{ old('reviewer_email') }}" placeholder="Your Email *" required class="h-9 px-3 rounded border border-neutral-300 bg-white text-xs">
+                        </div>
+                        <select name="rating" required class="w-full h-9 px-3 rounded border border-neutral-300 bg-white text-xs">
+                            <option value="5">★★★★★ — Excellent (5/5)</option>
+                            <option value="4">★★★★☆ — Good (4/5)</option>
+                            <option value="3">★★★☆☆ — Average (3/5)</option>
+                            <option value="2">★★☆☆☆ — Fair (2/5)</option>
+                            <option value="1">★☆☆☆☆ — Poor (1/5)</option>
+                        </select>
+                        <input type="text" name="title" value="{{ old('title') }}" placeholder="Review Headline (optional)" class="w-full h-9 px-3 rounded border border-neutral-300 bg-white text-xs">
+                        <textarea name="comment" rows="3" placeholder="Write your honest feedback *" required class="w-full p-3 rounded border border-neutral-300 bg-white text-xs">{{ old('comment') }}</textarea>
+                        <button type="submit" class="w-full h-9 rounded bg-[#72BF44] hover:bg-[#5EA632] text-white text-xs font-bold transition cursor-pointer">
+                            Submit Review
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
         {{-- Related Products --}}
         @if($relatedProducts->isNotEmpty())
             <section>

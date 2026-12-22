@@ -9,7 +9,7 @@
             <a href="{{ route('cart.index') }}" class="text-xs font-semibold text-[#72BF44] hover:underline pb-1.5">&larr; Back to Cart</a>
         </div>
 
-        <form action="{{ route('checkout.store') }}" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <form action="{{ route('checkout.store') }}" method="POST" id="checkoutForm" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             @csrf
 
             <div class="lg:col-span-7 space-y-4">
@@ -95,11 +95,17 @@
                             <dd class="font-bold text-neutral-900">Tk {{ number_format($subtotal, 0) }}</dd>
                         </div>
                         <div class="flex justify-between">
-                            <dt class="text-neutral-600">Shipping (Dhaka: Tk 60 / Outside: Tk 120)</dt>
+                            <dt class="text-neutral-600">Shipping (est. Dhaka)</dt>
                             <dd class="font-bold {{ $shipping === 0.0 ? 'text-[#5EA632]' : 'text-neutral-900' }}">
                                 {{ $shipping === 0.0 ? 'Free' : 'Tk '.number_format($shipping, 0) }}
                             </dd>
                         </div>
+                        @if(! empty($appliedCoupon) && ($discount ?? 0) > 0)
+                            <div class="flex justify-between text-[#5EA632]">
+                                <dt class="font-semibold">Coupon ({{ $appliedCoupon }})</dt>
+                                <dd class="font-bold">-Tk {{ number_format((float) $discount, 0) }}</dd>
+                            </div>
+                        @endif
                         <div class="flex justify-between text-base border-t border-neutral-200 pt-3">
                             <dt class="font-extrabold text-neutral-950">Estimated Total</dt>
                             <dd class="font-extrabold text-neutral-950">Tk {{ number_format($total, 0) }}</dd>
@@ -112,5 +118,26 @@
                 </div>
             </aside>
         </form>
+
+        {{-- Coupon Code Form (separate from main checkout form) --}}
+        <div class="mt-5 max-w-md lg:ml-auto bg-white rounded border border-neutral-200 p-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-neutral-700 mb-2">Have a Coupon Code?</h3>
+            @if(! empty($appliedCoupon))
+                <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-[#5EA632]">Applied: {{ $appliedCoupon }} (-Tk {{ number_format((float) ($discount ?? 0), 0) }})</span>
+                    <form action="{{ route('checkout.coupon.remove') }}" method="POST">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="text-[#DC3545] font-bold hover:underline cursor-pointer">Remove</button>
+                    </form>
+                </div>
+            @else
+                <form action="{{ route('checkout.coupon.apply') }}" method="POST" class="flex gap-2">
+                    @csrf
+                    <input type="text" name="coupon_code" placeholder="Enter code (e.g. ZAGO500)" required class="flex-1 h-9 px-3 rounded border border-neutral-300 text-xs uppercase focus:outline-none focus:border-[#72BF44]">
+                    <button type="submit" class="h-9 px-4 rounded bg-black hover:bg-[#72BF44] text-white text-xs font-bold transition cursor-pointer">Apply</button>
+                </form>
+            @endif
+        </div>
     </div>
 @endsection

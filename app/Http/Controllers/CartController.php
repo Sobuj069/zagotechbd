@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Services\AnalyticsService;
 use App\Services\CartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -54,7 +55,10 @@ class CartController extends Controller
             return back()->with('error', "{$product->name} is currently out of stock.");
         }
 
-        $this->cart->add($product, (int) ($validated['quantity'] ?? 1));
+        $qty = (int) ($validated['quantity'] ?? 1);
+        $this->cart->add($product, $qty);
+        $cartData = $this->cart->toArray();
+        app(AnalyticsService::class)->recordAddToCart($request, $product, $qty, $cartData['items'], $cartData['subtotal']);
 
         if ($request->boolean('buy_now')) {
             return redirect()->route('checkout.index');
@@ -63,7 +67,7 @@ class CartController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => "{$product->name} added to your cart.",
-                'cart' => $this->cart->toArray(),
+                'cart' => $cartData,
             ]);
         }
 

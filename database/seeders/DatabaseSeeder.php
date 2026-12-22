@@ -9,8 +9,10 @@ use App\Models\Banner;
 use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductReview;
 use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -571,6 +573,30 @@ class DatabaseSeeder extends Seeder
                 ['key' => $key],
                 ['value' => (string) $value],
             );
+        }
+
+        Coupon::query()->firstOrCreate(
+            ['code' => 'ZAGO500'],
+            [
+                'type' => 'fixed',
+                'value' => 500,
+                'min_order_amount' => 5000,
+                'usage_limit' => 100,
+                'is_active' => true,
+            ],
+        );
+
+        if (ProductReview::query()->count() === 0 && isset($products['NT-AP-MBA13M4'])) {
+            ProductReview::query()->create([
+                'product_id' => $products['NT-AP-MBA13M4']->id,
+                'reviewer_name' => 'Tanvir Ahmed',
+                'reviewer_email' => 'tanvir@example.com',
+                'rating' => 5,
+                'title' => 'Blazing fast & silent!',
+                'comment' => 'Original Apple warranty, fast Dhaka delivery, and unbeatable battery life for coding.',
+                'is_approved' => true,
+                'approved_at' => now(),
+            ]);
         }
 
         SiteSetting::flushCache();

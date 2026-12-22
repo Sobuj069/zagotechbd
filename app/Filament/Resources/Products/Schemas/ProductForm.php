@@ -121,6 +121,15 @@ class ProductForm
                             ->reorderable()
                             ->columnSpanFull(),
                     ]),
+                Section::make('SEO Meta Settings')
+                    ->columns(2)
+                    ->columnSpanFull()
+                    ->schema([
+                        TextInput::make('meta_title')->label('Meta Title')->maxLength(160),
+                        TextInput::make('focus_keyword')->label('Focus Keyword')->maxLength(120),
+                        Textarea::make('meta_description')->label('Meta Description')->rows(2)->columnSpanFull(),
+                        Textarea::make('meta_keywords')->label('Meta Keywords')->rows(2)->columnSpanFull(),
+                    ]),
             ]);
     }
 }

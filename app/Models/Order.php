@@ -29,6 +29,8 @@ use Illuminate\Support\Str;
     'subtotal',
     'shipping_cost',
     'discount',
+    'coupon_code',
+    'customer_ip',
     'total',
 ])]
 class Order extends Model

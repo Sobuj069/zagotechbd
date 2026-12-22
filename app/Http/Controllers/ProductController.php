@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\AnalyticsService;
+use App\Services\SeoService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -97,11 +99,12 @@ class ProductController extends Controller
         ]);
     }
 
-    public function show(Product $product): View
+    public function show(Request $request, Product $product): View
     {
         abort_unless($product->is_active, 404);
 
-        $product->load(['category', 'brand']);
+        $product->load(['category', 'brand', 'approvedReviews']);
+        app(AnalyticsService::class)->recordProductView($request, $product);
 
         $relatedProducts = Product::query()
             ->active()
@@ -128,6 +131,7 @@ class ProductController extends Controller
         return view('storefront.product', [
             'product' => $product,
             'relatedProducts' => $relatedProducts,
+            'seo' => app(SeoService::class)->forProduct($product),
         ]);
     }
 }

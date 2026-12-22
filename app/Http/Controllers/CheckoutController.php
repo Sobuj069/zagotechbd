@@ -5,9 +5,13 @@ namespace App\Http\Controllers;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\AnalyticsService;
+use App\Services\BlocklistService;
 use App\Services\CartService;
+use App\Services\CouponService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,9 +20,16 @@ use Illuminate\View\View;
 
 class CheckoutController extends Controller
 {
-    public function __construct(public CartService $cart) {}
+    private const string COUPON_SESSION_KEY = 'checkout.coupon_code';
 
-    public function index(): View|RedirectResponse
+    public function __construct(
+        public CartService $cart,
+        public CouponService $coupons,
+        public BlocklistService $blocklist,
+        public AnalyticsService $analytics,
+    ) {}
+
+    public function index(Request $request): View|RedirectResponse
     {
         $items = $this->cart->items();
         if ($items->isEmpty()) {
@@ -27,14 +38,58 @@ class CheckoutController extends Controller
 
         $subtotal = $this->cart->subtotal();
         $shipping = $this->cart->shippingCost('Dhaka');
+        $discount = 0.0;
+        $appliedCoupon = null;
+
+        if ($savedCode = (string) session()->get(self::COUPON_SESSION_KEY, '')) {
+            $eval = $this->coupons->evaluate($savedCode, $subtotal, $shipping);
+            if ($eval['valid']) {
+                $discount = $eval['discount'];
+                $appliedCoupon = $eval['code'];
+            } else {
+                session()->forget(self::COUPON_SESSION_KEY);
+            }
+        }
+
+        $this->analytics->recordCheckoutStart($request, $this->cart->toArray()['items'], $subtotal);
 
         return view('storefront.checkout', [
             'items' => $items,
             'subtotal' => $subtotal,
             'shipping' => $shipping,
-            'total' => $subtotal + $shipping,
+            'discount' => $discount,
+            'appliedCoupon' => $appliedCoupon,
+            'total' => max(0.0, $subtotal + $shipping - $discount),
             'paymentMethods' => PaymentMethod::cases(),
         ]);
+    }
+
+    public function applyCoupon(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'coupon_code' => ['required', 'string', 'max:50'],
+        ]);
+
+        $subtotal = $this->cart->subtotal();
+        $shipping = $this->cart->shippingCost('Dhaka');
+        $result = $this->coupons->evaluate($validated['coupon_code'], $subtotal, $shipping);
+
+        if (! $result['valid']) {
+            session()->forget(self::COUPON_SESSION_KEY);
+
+            return back()->with('error', $result['message']);
+        }
+
+        session()->put(self::COUPON_SESSION_KEY, $result['code']);
+
+        return back()->with('success', $result['message']);
+    }
+
+    public function removeCoupon(): RedirectResponse
+    {
+        session()->forget(self::COUPON_SESSION_KEY);
+
+        return back()->with('success', 'Coupon removed.');
     }
 
     public function store(Request $request): RedirectResponse
@@ -55,7 +110,14 @@ class CheckoutController extends Controller
             'payment_method' => ['required', Rule::enum(PaymentMethod::class)],
         ]);
 
-        $order = DB::transaction(function () use ($validated, $cartItems, $request): ?Order {
+        $blocked = $this->blocklist->checkAndRecordHit($validated['customer_phone'], $request->ip());
+        if ($blocked) {
+            return back()->withInput()->with('error', 'Unable to process this order. Please contact our customer support hotline.');
+        }
+
+        $couponCode = (string) session()->get(self::COUPON_SESSION_KEY, '');
+
+        $order = DB::transaction(function () use ($validated, $cartItems, $request, $couponCode): ?Order {
             $products = Product::query()
                 ->whereIn('id', array_keys($cartItems))
                 ->active()
@@ -92,11 +154,23 @@ class CheckoutController extends Controller
             }
 
             $shippingCost = $this->cart->shippingCostForSubtotal($subtotal, $validated['city']);
+            $discount = 0.0;
+            $appliedCode = null;
+
+            if ($couponCode !== '') {
+                $eval = $this->coupons->evaluate($couponCode, $subtotal, $shippingCost);
+                if ($eval['valid'] && $eval['coupon'] instanceof Coupon) {
+                    $discount = $eval['discount'];
+                    $appliedCode = $eval['code'];
+                    $eval['coupon']->increment('used_count');
+                }
+            }
 
             $order = Order::query()->create([
                 'user_id' => $request->user()?->id,
                 'customer_name' => $validated['customer_name'],
                 'customer_email' => $validated['customer_email'],
+                'customer_ip' => $request->ip(),
                 'customer_phone' => $validated['customer_phone'],
                 'shipping_address' => $validated['shipping_address'],
                 'city' => $validated['city'],
@@ -107,8 +181,9 @@ class CheckoutController extends Controller
                 'status' => OrderStatus::Pending,
                 'subtotal' => $subtotal,
                 'shipping_cost' => $shippingCost,
-                'discount' => 0,
-                'total' => $subtotal + $shippingCost,
+                'discount' => $discount,
+                'coupon_code' => $appliedCode,
+                'total' => max(0.0, $subtotal + $shippingCost - $discount),
             ]);
 
             $order->items()->createMany($lineItems);
@@ -120,7 +195,17 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->with('error', 'Some items in your cart are out of stock. Please review quantities.');
         }
 
+        $this->analytics->recordPurchase(
+            $request,
+            $order->order_number,
+            (float) $order->total,
+            $order->customer_name,
+            $order->customer_phone,
+            $order->customer_email,
+        );
+
         $this->cart->clear();
+        session()->forget(self::COUPON_SESSION_KEY);
 
         return redirect()->route('order.confirmation', $order)->with('success', 'Order placed successfully!');
     }

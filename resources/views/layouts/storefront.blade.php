@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Zagotechbd — Trusted Computer & Tech Shop in Bangladesh')</title>
-    <meta name="description" content="@yield('meta_description', 'Shop laptops, desktop PCs, smartphones, 4K monitors, audio, peripherals, and PC components with official warranty and 64-district delivery across Bangladesh.')">
+    @include('seo.head', ['seo' => $seo ?? null])
     @php
         $initialCart = app(\App\Services\CartService::class)->toArray();
         $siteSettings = \App\Models\SiteSetting::allCached();

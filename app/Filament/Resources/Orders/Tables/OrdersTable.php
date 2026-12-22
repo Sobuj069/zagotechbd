@@ -5,9 +5,12 @@ namespace App\Filament\Resources\Orders\Tables;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Services\BlocklistService;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -55,6 +58,15 @@ class OrdersTable
             ])
             ->recordActions([
                 EditAction::make(),
+                Action::make('block_phone')
+                    ->label('Block')
+                    ->icon('heroicon-o-no-symbol')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->action(function ($record): void {
+                        app(BlocklistService::class)->block('phone', (string) $record->customer_phone, "Blocked from order {$record->order_number}");
+                        Notification::make()->title("Blocked {$record->customer_phone}")->danger()->send();
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

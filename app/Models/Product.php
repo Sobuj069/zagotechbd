@@ -28,6 +28,10 @@ use Illuminate\Support\Facades\Storage;
     'warranty',
     'is_featured',
     'is_active',
+    'meta_title',
+    'meta_description',
+    'meta_keywords',
+    'focus_keyword',
 ])]
 class Product extends Model
 {
@@ -63,6 +67,16 @@ class Product extends Model
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
+    }
+
+    public function approvedReviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class)->where('is_approved', true)->latest();
     }
 
     public function scopeActive(Builder $query): Builder
