@@ -38,6 +38,79 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(<<<'HTML'
                     <style>
+                        /* Deep Blue Filament Admin Sidebar */
+                        .fi-sidebar {
+                            background: linear-gradient(180deg, #0b1f3a 0%, #0f294a 100%) !important;
+                            border-right: 1.5px solid #1e3a5f !important;
+                        }
+                        .fi-sidebar-header,
+                        .fi-sidebar-header-ctn {
+                            background-color: #091930 !important;
+                            border-bottom: 1px solid #1e3a5f !important;
+                        }
+                        .fi-sidebar-header .fi-logo,
+                        .fi-sidebar-header a,
+                        .fi-sidebar-header span,
+                        .fi-sidebar-close-sidebar-btn,
+                        .fi-sidebar-close-collapse-sidebar-btn {
+                            color: #ffffff !important;
+                        }
+                        .fi-sidebar-nav {
+                            background: transparent !important;
+                        }
+                        .fi-sidebar-group-label {
+                            color: #93c5fd !important;
+                            font-weight: 700 !important;
+                            letter-spacing: 0.03em !important;
+                        }
+                        .fi-sidebar-group-btn,
+                        .fi-sidebar-group-collapse-btn,
+                        .fi-sidebar-group-btn svg,
+                        .fi-sidebar-group-collapse-btn svg {
+                            color: #93c5fd !important;
+                        }
+                        .fi-sidebar-group-btn:hover,
+                        .fi-sidebar-group-collapse-btn:hover {
+                            color: #ffffff !important;
+                        }
+                        .fi-sidebar-item-btn {
+                            border-radius: 0.5rem !important;
+                            transition: background-color 150ms ease, color 150ms ease !important;
+                        }
+                        .fi-sidebar-item-label {
+                            color: #e2e8f0 !important;
+                            font-weight: 500 !important;
+                        }
+                        .fi-sidebar-item-btn > svg,
+                        .fi-sidebar-item-btn .fi-icon {
+                            color: #cbd5e1 !important;
+                        }
+                        .fi-sidebar-item-btn:hover {
+                            background-color: rgba(255, 255, 255, 0.1) !important;
+                        }
+                        .fi-sidebar-item-btn:hover .fi-sidebar-item-label,
+                        .fi-sidebar-item-btn:hover > svg,
+                        .fi-sidebar-item-btn:hover .fi-icon {
+                            color: #ffffff !important;
+                        }
+                        .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+                        .fi-sidebar-item-btn[aria-current="page"] {
+                            background-color: #1d4ed8 !important;
+                            box-shadow: inset 3px 0 0 #72BF44, 0 2px 6px rgba(0, 0, 0, 0.2) !important;
+                        }
+                        .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
+                        .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > svg,
+                        .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-icon,
+                        .fi-sidebar-item-btn[aria-current="page"] .fi-sidebar-item-label,
+                        .fi-sidebar-item-btn[aria-current="page"] > svg,
+                        .fi-sidebar-item-btn[aria-current="page"] .fi-icon {
+                            color: #ffffff !important;
+                            font-weight: 600 !important;
+                        }
+                        .fi-sidebar-footer {
+                            border-top: 1px solid #1e3a5f !important;
+                        }
+
                         /* Crisp dark-bordered table format across all Filament Admin resources */
                         .fi-ta-ctn {
                             border: 1.5px solid #64748b !important;
