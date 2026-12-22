@@ -17,41 +17,32 @@
             [
                 'badge' => 'Winter Tech Fest',
                 'badgeBg' => 'bg-[#72BF44] text-black',
-                'title' => 'Up to 20% Off + 0% EMI',
-                'subtitle' => 'Flagship Gaming Laptops, Apple Silicon, 4K Monitors & Custom PC Workstations.',
+                'title' => 'Up to 20% Off',
                 'image' => asset('images/banners/hero-gaming.jpg'),
                 'ctaLabel' => 'Shop Now',
                 'ctaUrl' => route('shop.index'),
-                'secondaryLabel' => 'Build Your PC',
-                'secondaryUrl' => route('pc-builder.index'),
             ],
             [
-                'badge' => '12.12 Super Tech Sale',
+                'badge' => '12.12 Tech Sale',
                 'badgeBg' => 'bg-[#FFD700] text-black',
-                'title' => 'Free Express Delivery in Dhaka',
-                'subtitle' => 'Enjoy zero delivery fee on all tech orders over Tk 50,000 across Dhaka.',
+                'title' => 'Free Dhaka Delivery',
                 'image' => asset('images/banners/promo-sale.jpg'),
                 'ctaLabel' => 'Shop Deals',
                 'ctaUrl' => route('shop.index', ['sort' => 'featured']),
-                'secondaryLabel' => 'All Products',
-                'secondaryUrl' => route('shop.index'),
             ],
             [
-                'badge' => 'Spotlight Deal',
+                'badge' => 'Spotlight',
                 'badgeBg' => 'bg-[#72BF44] text-black',
-                'title' => '4K Monitors & Smart Gadgets',
-                'subtitle' => '240Hz curved gaming monitors, ProArt 4K displays, and studio audio gear.',
+                'title' => '4K & 240Hz Monitors',
                 'image' => asset('images/banners/promo-monitor.jpg'),
-                'ctaLabel' => 'Explore Monitors',
+                'ctaLabel' => 'Explore',
                 'ctaUrl' => route('shop.index', ['category' => 'monitors']),
-                'secondaryLabel' => 'Audio Gear',
-                'secondaryUrl' => route('shop.index', ['category' => 'audio']),
             ],
         ];
     @endphp
 
     <div class="max-w-[1380px] mx-auto px-3 sm:px-5 pt-3 space-y-5 sm:space-y-6">
-        {{-- 1. Mobile-Responsive Hero Slider + Desktop 2 Right Promo Banners --}}
+        {{-- 1. Mobile-Responsive Hero Slider + Desktop 2 Right Promo Banners (Image-First Clean Overlay) --}}
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-3">
             {{-- Left Campaign Hero Slider (Alpine.js Carousel — Full Width on Mobile, 8 Cols on Desktop) --}}
             <div
@@ -72,7 +63,8 @@
             >
                 <div class="relative rounded overflow-hidden bg-neutral-950 text-white h-[195px] sm:h-[290px] lg:h-[365px] shadow-sm">
                     @foreach($heroSlides as $idx => $slide)
-                        <div
+                        <a
+                            href="{{ $slide['ctaUrl'] }}"
                             x-show="active === {{ $idx }}"
                             x-transition:enter="transition-opacity ease-out duration-300"
                             x-transition:enter-start="opacity-0"
@@ -81,47 +73,34 @@
                             x-transition:leave-start="opacity-100"
                             x-transition:leave-end="opacity-0"
                             @if($idx !== 0) x-cloak @endif
-                            class="absolute inset-0 flex flex-col justify-between p-4 sm:p-8 lg:p-10"
+                            class="absolute inset-0 flex items-end sm:items-center p-4 sm:p-8 lg:p-10 group"
                         >
                             <img
                                 src="{{ $slide['image'] }}"
                                 alt="{{ $slide['title'] }}"
-                                class="absolute inset-0 w-full h-full object-cover object-right"
+                                class="absolute inset-0 w-full h-full object-cover object-right group-hover:scale-[1.02] transition duration-500"
                             >
-                            <div class="absolute inset-0 bg-gradient-to-r from-black/95 via-black/70 to-black/20 pointer-events-none"></div>
+                            <div class="absolute inset-0 bg-gradient-to-r from-black/75 via-black/25 to-transparent pointer-events-none"></div>
 
-                            <div class="relative z-10 max-w-[75%] sm:max-w-lg my-auto">
-                                <span class="inline-block px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-[2px] {{ $slide['badgeBg'] }} text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider mb-1.5 sm:mb-3">
+                            <div class="relative z-10 max-w-[52%] sm:max-w-[44%]">
+                                <span class="inline-block px-2 py-0.5 rounded-[2px] {{ $slide['badgeBg'] }} text-[10px] font-extrabold uppercase tracking-wider mb-1.5 sm:mb-2">
                                     {{ $slide['badge'] }}
                                 </span>
-                                <h1 class="text-xl sm:text-3xl lg:text-5xl font-extrabold tracking-tight leading-[1.12] drop-shadow-sm">
+                                <h1 class="text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-tight drop-shadow-sm">
                                     {{ $slide['title'] }}
                                 </h1>
-                                <p class="mt-1.5 sm:mt-3 text-[11px] sm:text-sm lg:text-base text-neutral-200 leading-snug sm:leading-relaxed line-clamp-2 max-w-md">
-                                    {{ $slide['subtitle'] }}
-                                </p>
-                                <div class="mt-3 sm:mt-5 flex flex-wrap items-center gap-2 sm:gap-3">
-                                    <a href="{{ $slide['ctaUrl'] }}" class="px-3.5 py-1.5 sm:px-6 sm:py-2.5 rounded bg-[#72BF44] hover:bg-[#5EA632] text-white font-bold text-xs sm:text-sm transition shadow-sm">
-                                        {{ $slide['ctaLabel'] }}
-                                    </a>
-                                    <a href="{{ $slide['secondaryUrl'] }}" class="hidden sm:inline-flex px-5 py-2.5 rounded border border-[#72BF44] bg-black/75 text-[#FFD700] hover:bg-[#72BF44] hover:text-black font-bold text-sm transition">
-                                        {{ $slide['secondaryLabel'] }}
-                                    </a>
-                                </div>
+                                <span class="mt-2.5 sm:mt-4 inline-flex items-center px-3.5 py-1.5 sm:px-5 sm:py-2 rounded bg-[#72BF44] group-hover:bg-[#5EA632] text-white font-bold text-xs sm:text-sm transition shadow-sm">
+                                    {{ $slide['ctaLabel'] }} &rarr;
+                                </span>
                             </div>
-
-                            <div class="relative z-10 hidden sm:flex pt-3 border-t border-white/15 items-center justify-between text-xs text-neutral-300">
-                                <span class="font-semibold tracking-wider uppercase">Power Up Your Game | Zagotechbd</span>
-                                <span class="text-neutral-400">Hotline: 09612-000810</span>
-                            </div>
-                        </div>
+                        </a>
                     @endforeach
 
-                    {{-- Prev / Next Controls (Desktop Hover) --}}
-                    <button type="button" @click="prev()" aria-label="Previous slide" class="hidden sm:flex absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/50 hover:bg-black/80 text-white items-center justify-center transition cursor-pointer">
+                    {{-- Prev / Next Controls (Desktop) --}}
+                    <button type="button" @click="prev()" aria-label="Previous slide" class="hidden sm:flex absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/45 hover:bg-black/80 text-white items-center justify-center transition cursor-pointer">
                         &#8249;
                     </button>
-                    <button type="button" @click="next()" aria-label="Next slide" class="hidden sm:flex absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/50 hover:bg-black/80 text-white items-center justify-center transition cursor-pointer">
+                    <button type="button" @click="next()" aria-label="Next slide" class="hidden sm:flex absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/45 hover:bg-black/80 text-white items-center justify-center transition cursor-pointer">
                         &#8250;
                     </button>
                 </div>
@@ -140,48 +119,46 @@
                 </div>
             </div>
 
-            {{-- Right 2 Stacked Promo Cards (Desktop Only — Mobile gets them inside the Hero Slider above!) --}}
+            {{-- Right 2 Stacked Promo Cards (Desktop Only — Clean Image-First Minimal Caption) --}}
             <div class="hidden lg:grid lg:col-span-4 grid-cols-1 gap-3 h-[365px]">
-                <a href="{{ route('shop.index', ['sort' => 'featured']) }}" class="group relative rounded overflow-hidden bg-neutral-950 text-white p-5 flex flex-col justify-between border border-neutral-800 hover:border-[#72BF44] transition">
+                <a href="{{ route('shop.index', ['sort' => 'featured']) }}" class="group relative rounded overflow-hidden bg-neutral-950 text-white p-4 flex items-end border border-neutral-800 hover:border-[#72BF44] transition">
                     <img
                         src="{{ asset('images/banners/promo-sale.jpg') }}"
                         alt="12.12 Super Tech Sale"
-                        class="absolute inset-0 w-full h-full object-cover object-right group-hover:scale-105 transition duration-500"
+                        class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500"
                     >
-                    <div class="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/20 pointer-events-none"></div>
-                    <div class="relative z-10 max-w-[72%]">
-                        <span class="inline-block px-2 py-0.5 rounded-[2px] bg-[#FFD700] text-black text-[10px] font-extrabold uppercase tracking-wider">
-                            12.12 Super Tech Sale
-                        </span>
-                        <h2 class="mt-2 text-lg font-extrabold leading-tight group-hover:text-[#72BF44] transition">
-                            Free Express Delivery in Dhaka
-                        </h2>
-                        <p class="mt-1 text-xs text-neutral-200">On all tech orders over Tk 50,000</p>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none"></div>
+                    <div class="relative z-10 flex items-end justify-between w-full gap-2">
+                        <div>
+                            <span class="inline-block px-2 py-0.5 rounded-[2px] bg-[#FFD700] text-black text-[10px] font-extrabold uppercase tracking-wider">
+                                12.12 Sale
+                            </span>
+                            <h2 class="mt-1 text-base font-extrabold leading-tight group-hover:text-[#72BF44] transition">
+                                Free Dhaka Delivery
+                            </h2>
+                        </div>
+                        <span class="text-xs font-bold text-[#72BF44] shrink-0">Shop &rarr;</span>
                     </div>
-                    <span class="relative z-10 mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#72BF44]">
-                        Shop Deals &rarr;
-                    </span>
                 </a>
 
-                <a href="{{ route('shop.index', ['category' => 'monitors']) }}" class="group relative rounded overflow-hidden bg-neutral-950 text-white p-5 flex flex-col justify-between border border-neutral-800 hover:border-[#72BF44] transition">
+                <a href="{{ route('shop.index', ['category' => 'monitors']) }}" class="group relative rounded overflow-hidden bg-neutral-950 text-white p-4 flex items-end border border-neutral-800 hover:border-[#72BF44] transition">
                     <img
                         src="{{ asset('images/banners/promo-monitor.jpg') }}"
                         alt="4K Monitors & Smart Gadgets"
-                        class="absolute inset-0 w-full h-full object-cover object-right group-hover:scale-105 transition duration-500"
+                        class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500"
                     >
-                    <div class="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/20 pointer-events-none"></div>
-                    <div class="relative z-10 max-w-[72%]">
-                        <span class="inline-block px-2 py-0.5 rounded-[2px] bg-[#72BF44] text-black text-[10px] font-extrabold uppercase tracking-wider">
-                            Spotlight Deal
-                        </span>
-                        <h2 class="mt-2 text-lg font-extrabold leading-tight group-hover:text-[#72BF44] transition">
-                            4K Monitors &amp; Smart Gadgets
-                        </h2>
-                        <p class="mt-1 text-xs text-neutral-200">240Hz Gaming Displays, ProArt 4K &amp; Studio Audio</p>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none"></div>
+                    <div class="relative z-10 flex items-end justify-between w-full gap-2">
+                        <div>
+                            <span class="inline-block px-2 py-0.5 rounded-[2px] bg-[#72BF44] text-black text-[10px] font-extrabold uppercase tracking-wider">
+                                Spotlight
+                            </span>
+                            <h2 class="mt-1 text-base font-extrabold leading-tight group-hover:text-[#72BF44] transition">
+                                4K Gaming Monitors
+                            </h2>
+                        </div>
+                        <span class="text-xs font-bold text-[#FFD700] shrink-0">View &rarr;</span>
                     </div>
-                    <span class="relative z-10 mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#FFD700]">
-                        Explore Monitors &rarr;
-                    </span>
                 </a>
             </div>
         </section>
