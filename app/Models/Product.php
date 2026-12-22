@@ -108,4 +108,32 @@ class Product extends Model
 
         return null;
     }
+
+    /**
+     * @return array<int, string>
+     */
+    public function galleryUrls(): array
+    {
+        $urls = [];
+
+        if ($thumb = $this->thumbnailUrl()) {
+            $urls[] = $thumb;
+        }
+
+        foreach ($this->gallery ?? [] as $img) {
+            if (! is_string($img) || trim($img) === '') {
+                continue;
+            }
+
+            if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://')) {
+                $urls[] = $img;
+            } elseif (str_starts_with(ltrim($img, '/'), 'images/')) {
+                $urls[] = asset(ltrim($img, '/'));
+            } else {
+                $urls[] = Storage::disk('public')->url($img);
+            }
+        }
+
+        return array_values(array_unique($urls));
+    }
 }

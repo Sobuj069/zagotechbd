@@ -17,9 +17,11 @@ class OrderForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
                 Section::make('Order Status')
                     ->columns(4)
+                    ->columnSpanFull()
                     ->schema([
                         TextInput::make('order_number')
                             ->disabled()

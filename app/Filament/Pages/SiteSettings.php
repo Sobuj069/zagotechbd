@@ -1,0 +1,187 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Models\SiteSetting;
+use BackedEnum;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use UnitEnum;
+
+class SiteSettings extends Page implements HasSchemas
+{
+    use InteractsWithSchemas;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Website Content';
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $title = 'Site Settings & Sections';
+
+    protected static ?string $navigationLabel = 'Site Settings';
+
+    protected string $view = 'filament.pages.site-settings';
+
+    /**
+     * @var array<string, mixed>|null
+     */
+    public ?array $data = [];
+
+    public function mount(): void
+    {
+        $settings = SiteSetting::allCached();
+        $settings['show_usp_strip'] = SiteSetting::bool('show_usp_strip');
+        $settings['show_top_categories'] = SiteSetting::bool('show_top_categories');
+        $settings['show_collections'] = SiteSetting::bool('show_collections');
+        $settings['show_top_brands'] = SiteSetting::bool('show_top_brands');
+        $settings['show_showrooms'] = SiteSetting::bool('show_showrooms');
+        $settings['usp_items'] = SiteSetting::uspItems();
+
+        $this->form->fill($settings);
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->statePath('data')
+            ->columns(1)
+            ->components([
+                Section::make('Header, Brand & Contact Info')
+                    ->columns(2)
+                    ->columnSpanFull()
+                    ->schema([
+                        TextInput::make('site_name')
+                            ->label('Brand Wordmark')
+                            ->required(),
+                        TextInput::make('site_tagline')
+                            ->label('Site Tagline'),
+                        TextInput::make('hotline')
+                            ->label('Hotline Phone')
+                            ->required(),
+                        TextInput::make('support_email')
+                            ->label('Support Email')
+                            ->email()
+                            ->required(),
+                        TextInput::make('whatsapp')
+                            ->label('WhatsApp Number'),
+                        TextInput::make('footer_copyright')
+                            ->label('Footer Note / Disclaimer'),
+                        Textarea::make('head_office')
+                            ->label('Head Office Address')
+                            ->rows(2)
+                            ->columnSpanFull(),
+                    ]),
+
+                Section::make('Homepage Sections Visibility & Titles')
+                    ->columns(3)
+                    ->columnSpanFull()
+                    ->schema([
+                        Toggle::make('show_usp_strip')->label('Show USP / Trust Strip'),
+                        Toggle::make('show_top_categories')->label('Show Top Categories'),
+                        Toggle::make('show_collections')->label('Show Collections Grid'),
+                        Toggle::make('show_top_brands')->label('Show Top Brands Strip'),
+                        Toggle::make('show_showrooms')->label('Show SEO & Showrooms'),
+                        TextInput::make('section_categories_title')->label('Categories Section Title')->required(),
+                        TextInput::make('section_collections_title')->label('Collections Section Title')->required(),
+                        TextInput::make('section_brands_title')->label('Brands Section Title')->required(),
+                    ]),
+
+                Section::make('USP / Trust Strip Items')
+                    ->columnSpanFull()
+                    ->schema([
+                        Repeater::make('usp_items')
+                            ->label('')
+                            ->columns(3)
+                            ->addActionLabel('Add USP item')
+                            ->reorderable()
+                            ->schema([
+                                Select::make('icon')
+                                    ->options([
+                                        'phone' => 'Phone / Hotline',
+                                        'support' => 'Support / Headset',
+                                        'card' => 'Card / EMI',
+                                        'truck' => 'Delivery / Truck',
+                                        'shield' => 'Warranty / Shield',
+                                    ])
+                                    ->default('shield')
+                                    ->required(),
+                                TextInput::make('desktop_label')
+                                    ->label('Desktop Text')
+                                    ->required(),
+                                TextInput::make('mobile_label')
+                                    ->label('Mobile Text')
+                                    ->required(),
+                            ])
+                            ->columnSpanFull(),
+                    ]),
+
+                Section::make('Shipping Rates & Free Delivery')
+                    ->columns(3)
+                    ->columnSpanFull()
+                    ->schema([
+                        TextInput::make('free_shipping_threshold')
+                            ->label('Free Dhaka Delivery Min (Tk)')
+                            ->numeric()
+                            ->prefix('৳')
+                            ->required(),
+                        TextInput::make('shipping_dhaka')
+                            ->label('Inside Dhaka Fee (Tk)')
+                            ->numeric()
+                            ->prefix('৳')
+                            ->required(),
+                        TextInput::make('shipping_outside')
+                            ->label('Outside Dhaka Fee (Tk)')
+                            ->numeric()
+                            ->prefix('৳')
+                            ->required(),
+                    ]),
+
+                Section::make('SEO Intro Section (Above Footer)')
+                    ->columns(1)
+                    ->columnSpanFull()
+                    ->schema([
+                        TextInput::make('seo_heading')
+                            ->label('SEO Heading')
+                            ->required(),
+                        Textarea::make('seo_description')
+                            ->label('SEO Paragraph')
+                            ->rows(3),
+                    ]),
+
+                Section::make('Social Media Links')
+                    ->columns(3)
+                    ->columnSpanFull()
+                    ->schema([
+                        TextInput::make('facebook_url')->label('Facebook URL')->url(),
+                        TextInput::make('youtube_url')->label('YouTube URL')->url(),
+                        TextInput::make('instagram_url')->label('Instagram URL')->url(),
+                        TextInput::make('linkedin_url')->label('LinkedIn URL')->url(),
+                        TextInput::make('x_url')->label('X (Twitter) URL')->url(),
+                    ]),
+            ]);
+    }
+
+    public function save(): void
+    {
+        $state = $this->form->getState();
+        SiteSetting::setMany($state);
+
+        Notification::make()
+            ->title('Website settings saved!')
+            ->body('All homepage, header, footer, and shipping updates are now live.')
+            ->success()
+            ->send();
+    }
+}

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Models\SiteSetting;
 use Illuminate\Support\Collection;
 
 class CartService
@@ -75,17 +76,25 @@ class CartService
 
     public function shippingCost(string $city = 'Dhaka'): float
     {
-        $subtotal = $this->subtotal();
+        return $this->shippingCostForSubtotal($this->subtotal(), $city);
+    }
+
+    public function shippingCostForSubtotal(float $subtotal, string $city = 'Dhaka'): float
+    {
         if ($subtotal <= 0) {
             return 0.0;
         }
 
+        $threshold = (float) SiteSetting::getValue('free_shipping_threshold', 50000);
+        $dhakaFee = (float) SiteSetting::getValue('shipping_dhaka', 60);
+        $outsideFee = (float) SiteSetting::getValue('shipping_outside', 120);
+
         $isDhaka = strtolower(trim($city)) === 'dhaka';
-        if ($isDhaka && $subtotal >= 50000) {
+        if ($isDhaka && $threshold > 0 && $subtotal >= $threshold) {
             return 0.0;
         }
 
-        return $isDhaka ? 60.0 : 120.0;
+        return $isDhaka ? $dhakaFee : $outsideFee;
     }
 
     public function add(Product $product, int $quantity = 1): void

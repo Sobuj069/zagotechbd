@@ -91,8 +91,7 @@ class CheckoutController extends Controller
                 return null;
             }
 
-            $isDhaka = strtolower(trim($validated['city'])) === 'dhaka';
-            $shippingCost = ($isDhaka && $subtotal >= 50000) ? 0.0 : ($isDhaka ? 60.0 : 120.0);
+            $shippingCost = $this->cart->shippingCostForSubtotal($subtotal, $validated['city']);
 
             $order = Order::query()->create([
                 'user_id' => $request->user()?->id,

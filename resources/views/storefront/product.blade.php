@@ -13,11 +13,7 @@
             : round((float) $product->price * 1.035);
         $monthlyEmi = round($emiBase / 12);
         $thumbnail = $product->thumbnailUrl();
-        $galleryUrls = collect($product->gallery ?? [])
-            ->map(fn ($img) => (str_starts_with((string) $img, 'http://') || str_starts_with((string) $img, 'https://')) ? $img : \Illuminate\Support\Facades\Storage::disk('public')->url($img))
-            ->when($thumbnail, fn ($col) => $col->prepend($thumbnail))
-            ->unique()
-            ->values();
+        $galleryUrls = collect($product->galleryUrls());
         $specs = is_array($product->specs) ? $product->specs : [];
     @endphp
 

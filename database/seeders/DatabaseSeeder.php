@@ -5,10 +5,13 @@ namespace Database\Seeders;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Models\Banner;
+use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -447,5 +450,129 @@ class DatabaseSeeder extends Seeder
                 'line_total' => $mac->price,
             ]);
         }
+
+        if (Banner::query()->count() === 0) {
+            Banner::query()->insert([
+                [
+                    'placement' => 'hero_slider',
+                    'badge' => 'Winter Tech Fest',
+                    'badge_color' => 'green',
+                    'title' => 'Up to 20% Off',
+                    'cta_label' => 'Shop Now',
+                    'cta_url' => '/shop',
+                    'image' => 'images/banners/hero-gaming.jpg',
+                    'sort_order' => 1,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'placement' => 'hero_slider',
+                    'badge' => '12.12 Tech Sale',
+                    'badge_color' => 'gold',
+                    'title' => 'Free Dhaka Delivery',
+                    'cta_label' => 'Shop Deals',
+                    'cta_url' => '/shop?sort=featured',
+                    'image' => 'images/banners/promo-sale.jpg',
+                    'sort_order' => 2,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'placement' => 'hero_slider',
+                    'badge' => 'Spotlight',
+                    'badge_color' => 'green',
+                    'title' => '4K & 240Hz Monitors',
+                    'cta_label' => 'Explore',
+                    'cta_url' => '/shop?category=monitors',
+                    'image' => 'images/banners/promo-monitor.jpg',
+                    'sort_order' => 3,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'placement' => 'promo_right',
+                    'badge' => '12.12 Sale',
+                    'badge_color' => 'gold',
+                    'title' => 'Free Dhaka Delivery',
+                    'cta_label' => 'Shop',
+                    'cta_url' => '/shop?sort=featured',
+                    'image' => 'images/banners/promo-sale.jpg',
+                    'sort_order' => 1,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'placement' => 'promo_right',
+                    'badge' => 'Spotlight',
+                    'badge_color' => 'green',
+                    'title' => '4K Gaming Monitors',
+                    'cta_label' => 'View',
+                    'cta_url' => '/shop?category=monitors',
+                    'image' => 'images/banners/promo-monitor.jpg',
+                    'sort_order' => 2,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ]);
+        }
+
+        if (Branch::query()->count() === 0) {
+            Branch::query()->insert([
+                [
+                    'name' => 'Multiplan Center, Dhaka',
+                    'address' => 'Shop 412, Level 4, Elephant Road, Dhaka 1205',
+                    'phone' => '09612-000811',
+                    'map_url' => null,
+                    'sort_order' => 1,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'name' => 'IDB Bhaban, Agargaon',
+                    'address' => 'BCS Computer City, Shop 204, Agargaon, Dhaka',
+                    'phone' => '09612-000812',
+                    'map_url' => null,
+                    'sort_order' => 2,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'name' => 'Uttara Sector 7',
+                    'address' => 'House 18, Road 12, Sector 7, Uttara, Dhaka',
+                    'phone' => '09612-000813',
+                    'map_url' => null,
+                    'sort_order' => 3,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'name' => 'Chattogram GEC Circle',
+                    'address' => 'Yunusco City Centre, Level 3, GEC Circle, Chattogram',
+                    'phone' => '09612-000814',
+                    'map_url' => null,
+                    'sort_order' => 4,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ]);
+        }
+
+        foreach (SiteSetting::defaults() as $key => $value) {
+            SiteSetting::query()->firstOrCreate(
+                ['key' => $key],
+                ['value' => (string) $value],
+            );
+        }
+
+        SiteSetting::flushCache();
     }
 }

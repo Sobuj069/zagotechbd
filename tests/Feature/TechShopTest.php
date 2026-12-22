@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\PaymentMethod;
+use App\Models\Banner;
+use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -190,8 +193,54 @@ class TechShopTest extends TestCase
         $admin = User::factory()->create(['is_admin' => true]);
         $this->actingAs($admin)->get('/admin')->assertOk();
         $this->actingAs($admin)->get('/admin/products')->assertOk();
+        $this->actingAs($admin)->get('/admin/products/create')->assertOk();
         $this->actingAs($admin)->get('/admin/categories')->assertOk();
         $this->actingAs($admin)->get('/admin/brands')->assertOk();
         $this->actingAs($admin)->get('/admin/orders')->assertOk();
+        $this->actingAs($admin)->get('/admin/banners')->assertOk();
+        $this->actingAs($admin)->get('/admin/branches')->assertOk();
+        $this->actingAs($admin)->get('/admin/site-settings')->assertOk();
+    }
+
+    public function test_dynamic_site_settings_banners_and_product_gallery_work(): void
+    {
+        SiteSetting::setMany([
+            'hotline' => '01999-888777',
+            'section_collections_title' => 'Hot Tech Drops',
+            'show_showrooms' => false,
+        ]);
+
+        Banner::factory()->create([
+            'placement' => 'hero_slider',
+            'title' => 'Mega Eid Laptop Sale',
+            'badge' => 'Limited',
+            'is_active' => true,
+        ]);
+
+        Branch::factory()->create([
+            'name' => 'Secret Hidden Branch',
+            'is_active' => true,
+        ]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('01999-888777')
+            ->assertSee('Hot Tech Drops')
+            ->assertSee('Mega Eid Laptop Sale')
+            ->assertDontSee('Secret Hidden Branch');
+
+        $product = Product::factory()->create([
+            'thumbnail' => 'images/products/nt-ap-mba13m4.jpg',
+            'gallery' => [
+                'images/products/nt-as-zg14oled.jpg',
+                'images/products/nt-ap-ip16p256.jpg',
+            ],
+        ]);
+
+        $this->assertCount(3, $product->galleryUrls());
+        $this->get(route('product.show', $product))
+            ->assertOk()
+            ->assertSee('images/products/nt-as-zg14oled.jpg')
+            ->assertSee('images/products/nt-ap-ip16p256.jpg');
     }
 }

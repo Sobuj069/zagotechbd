@@ -15,6 +15,7 @@ class BrandsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->striped()
             ->columns([
                 ImageColumn::make('logo')
                     ->getStateUsing(fn ($record) => $record->logoUrl())

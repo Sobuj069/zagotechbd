@@ -17,10 +17,17 @@ class ProductsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->striped()
             ->columns([
                 ImageColumn::make('thumbnail')
+                    ->label('Image')
                     ->getStateUsing(fn ($record) => $record->thumbnailUrl())
                     ->square(),
+                TextColumn::make('gallery_count')
+                    ->label('Photos')
+                    ->getStateUsing(fn ($record): int => count($record->galleryUrls()))
+                    ->badge()
+                    ->color('info'),
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable()

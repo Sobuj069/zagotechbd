@@ -15,6 +15,7 @@ class CategoriesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->striped()
             ->columns([
                 ImageColumn::make('image')
                     ->disk('public')

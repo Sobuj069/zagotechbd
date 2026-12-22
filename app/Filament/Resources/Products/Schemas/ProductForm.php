@@ -18,9 +18,11 @@ class ProductForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
                 Section::make('Product Information')
                     ->columns(2)
+                    ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
                             ->required()
@@ -55,6 +57,7 @@ class ProductForm
                     ]),
                 Section::make('Pricing & Inventory')
                     ->columns(3)
+                    ->columnSpanFull()
                     ->schema([
                         TextInput::make('price')
                             ->required()
@@ -78,7 +81,38 @@ class ProductForm
                             ->label('Published')
                             ->default(true),
                     ]),
+                Section::make('Product Images (Main + Multiple Gallery)')
+                    ->description('Upload one main thumbnail and as many extra gallery photos as needed (drag to reorder, max 10).')
+                    ->columns(1)
+                    ->columnSpanFull()
+                    ->schema([
+                        FileUpload::make('thumbnail')
+                            ->label('Main Thumbnail Image')
+                            ->image()
+                            ->disk('public')
+                            ->directory('products')
+                            ->imageEditor()
+                            ->imagePreviewHeight('160')
+                            ->openable()
+                            ->downloadable(),
+                        FileUpload::make('gallery')
+                            ->label('Gallery Images (Multiple Photos)')
+                            ->helperText('Select multiple images together or add more one by one — drag tiles to change order.')
+                            ->image()
+                            ->multiple()
+                            ->appendFiles()
+                            ->reorderable()
+                            ->maxFiles(10)
+                            ->panelLayout('grid')
+                            ->imagePreviewHeight('130')
+                            ->openable()
+                            ->downloadable()
+                            ->disk('public')
+                            ->directory('products/gallery')
+                            ->columnSpanFull(),
+                    ]),
                 Section::make('Tech Specifications')
+                    ->columnSpanFull()
                     ->schema([
                         KeyValue::make('specs')
                             ->keyLabel('Specification')
@@ -86,21 +120,6 @@ class ProductForm
                             ->addActionLabel('Add specification')
                             ->reorderable()
                             ->columnSpanFull(),
-                    ]),
-                Section::make('Media')
-                    ->columns(2)
-                    ->schema([
-                        FileUpload::make('thumbnail')
-                            ->image()
-                            ->disk('public')
-                            ->directory('products')
-                            ->imageEditor(),
-                        FileUpload::make('gallery')
-                            ->image()
-                            ->multiple()
-                            ->reorderable()
-                            ->disk('public')
-                            ->directory('products/gallery'),
                     ]),
             ]);
     }

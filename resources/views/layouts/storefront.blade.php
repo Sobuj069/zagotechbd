@@ -8,6 +8,14 @@
     <meta name="description" content="@yield('meta_description', 'Shop laptops, desktop PCs, smartphones, 4K monitors, audio, peripherals, and PC components with official warranty and 64-district delivery across Bangladesh.')">
     @php
         $initialCart = app(\App\Services\CartService::class)->toArray();
+        $siteSettings = \App\Models\SiteSetting::allCached();
+        $siteBrand = $siteSettings['site_name'] ?: 'ZAGOTECHBD';
+        $siteHotline = $siteSettings['hotline'] ?: '09612-000810';
+        $siteEmail = $siteSettings['support_email'] ?: 'support@zagotechbd.com';
+        $siteWhatsapp = $siteSettings['whatsapp'] ?: '+880 1711-000810';
+        $siteAddress = $siteSettings['head_office'] ?: '';
+        $siteCopyrightNote = $siteSettings['footer_copyright'] ?: '';
+        $freeShippingThreshold = (int) ($siteSettings['free_shipping_threshold'] ?? 50000);
         $navCategories = \App\Models\Category::query()
             ->active()
             ->with(['products' => fn ($q) => $q->active()->with('brand:id,name,slug')->select('id', 'category_id', 'brand_id')])
@@ -16,6 +24,7 @@
     @endphp
     <script>
         window.__INITIAL_CART__ = @json($initialCart);
+        window.__FREE_SHIPPING_THRESHOLD__ = {{ $freeShippingThreshold }};
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -39,7 +48,7 @@
 
                 {{-- Center: ZAGOTECHBD Wordmark + BD Flag --}}
                 <a href="{{ route('home') }}" class="flex items-center gap-1.5 shrink-0">
-                    <span class="text-lg font-extrabold italic tracking-tight text-[#72BF44]">ZAGOTECHBD</span>
+                    <span class="text-lg font-extrabold italic tracking-tight text-[#72BF44]">{{ $siteBrand }}</span>
                     <svg class="w-5 h-3.5 rounded-[2px] shrink-0" viewBox="0 0 20 14" aria-label="Bangladesh">
                         <rect width="20" height="14" fill="#006A4E"/>
                         <circle cx="9" cy="7" r="4" fill="#F42A41"/>
@@ -111,17 +120,17 @@
             <div class="border-b border-neutral-800/90 text-[11px] text-neutral-300">
                 <div class="max-w-[1380px] mx-auto px-5 h-9 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-4">
-                        <a href="tel:09612000810" class="inline-flex items-center gap-1.5 whitespace-nowrap hover:text-[#72BF44] transition">
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $siteHotline) }}" class="inline-flex items-center gap-1.5 whitespace-nowrap hover:text-[#72BF44] transition">
                             <span class="w-4 h-4 rounded-full bg-neutral-800 text-[#72BF44] inline-flex items-center justify-center">
                                 <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
                             </span>
-                            <span class="font-medium text-white">09612-000810</span>
+                            <span class="font-medium text-white">{{ $siteHotline }}</span>
                         </a>
-                        <a href="mailto:support@zagotechbd.com" class="inline-flex items-center gap-1.5 whitespace-nowrap hover:text-[#72BF44] transition">
+                        <a href="mailto:{{ $siteEmail }}" class="inline-flex items-center gap-1.5 whitespace-nowrap hover:text-[#72BF44] transition">
                             <span class="w-4 h-4 rounded-full bg-neutral-800 text-[#72BF44] inline-flex items-center justify-center">
                                 <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                             </span>
-                            <span>support@zagotechbd.com</span>
+                            <span>{{ $siteEmail }}</span>
                         </a>
                     </div>
                     <div class="flex items-center gap-4 shrink-0">
@@ -147,7 +156,7 @@
             <div class="max-w-[1380px] mx-auto px-5 py-2.5 flex items-center justify-between gap-4">
                 <a href="{{ route('home') }}" class="flex items-center gap-2 shrink-0 group">
                     <span class="text-2xl font-extrabold italic tracking-tight text-[#72BF44] group-hover:brightness-110 transition">
-                        ZAGOTECHBD
+                        {{ $siteBrand }}
                     </span>
                     <svg class="w-5 h-3.5 rounded-[2px] shrink-0 shadow-xs" viewBox="0 0 20 14" aria-label="Bangladesh">
                         <rect width="20" height="14" fill="#006A4E"/>
@@ -406,13 +415,13 @@
             </div>
 
             {{-- Free Shipping Progress Bar --}}
-            <div x-show="$store.shop.cart.count > 0" class="bg-emerald-50 border-b border-emerald-100 px-4 py-2 text-[11px] text-neutral-700">
-                <template x-if="$store.shop.cart.subtotal >= 50000">
+            <div x-show="$store.shop.cart.count > 0 && window.__FREE_SHIPPING_THRESHOLD__ > 0" class="bg-emerald-50 border-b border-emerald-100 px-4 py-2 text-[11px] text-neutral-700">
+                <template x-if="$store.shop.cart.subtotal >= window.__FREE_SHIPPING_THRESHOLD__">
                     <p class="font-semibold text-[#5EA632]">&#10003; You unlocked FREE Express Delivery in Dhaka!</p>
                 </template>
-                <template x-if="$store.shop.cart.subtotal < 50000">
+                <template x-if="$store.shop.cart.subtotal < window.__FREE_SHIPPING_THRESHOLD__">
                     <p>
-                        Add <strong class="text-neutral-900" x-text="$store.shop.formatTk(50000 - $store.shop.cart.subtotal)"></strong> more for <strong class="text-[#5EA632]">Free Dhaka Delivery</strong>
+                        Add <strong class="text-neutral-900" x-text="$store.shop.formatTk(window.__FREE_SHIPPING_THRESHOLD__ - $store.shop.cart.subtotal)"></strong> more for <strong class="text-[#5EA632]">Free Dhaka Delivery</strong>
                     </p>
                 </template>
             </div>
@@ -550,7 +559,7 @@
         <div class="max-w-[1380px] mx-auto px-3 sm:px-5 py-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8">
             <div class="lg:col-span-4 space-y-4">
                 <a href="{{ route('home') }}" class="inline-flex items-center gap-2">
-                    <span class="text-xl font-extrabold italic tracking-tight text-[#72BF44]">ZAGOTECHBD</span>
+                    <span class="text-xl font-extrabold italic tracking-tight text-[#72BF44]">{{ $siteBrand }}</span>
                     <svg class="w-5 h-3.5 rounded-[2px]" viewBox="0 0 20 14" aria-hidden="true">
                         <rect width="20" height="14" fill="#006A4E"/>
                         <circle cx="9" cy="7" r="4" fill="#F42A41"/>
@@ -558,19 +567,19 @@
                 </a>
 
                 <div class="flex items-center gap-2">
-                    <a href="{{ route('home') }}" aria-label="Facebook" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#1877F2] text-white flex items-center justify-center transition">
+                    <a href="{{ $siteSettings['facebook_url'] ?: route('home') }}" @if($siteSettings['facebook_url']) target="_blank" rel="noopener" @endif aria-label="Facebook" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#1877F2] text-white flex items-center justify-center transition">
                         <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.5-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.43-4.92 8.43-9.94z"/></svg>
                     </a>
-                    <a href="{{ route('home') }}" aria-label="YouTube" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#FF0000] text-white flex items-center justify-center transition">
+                    <a href="{{ $siteSettings['youtube_url'] ?: route('home') }}" @if($siteSettings['youtube_url']) target="_blank" rel="noopener" @endif aria-label="YouTube" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#FF0000] text-white flex items-center justify-center transition">
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M23.5 6.2a3.02 3.02 0 00-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.56A3.02 3.02 0 00.5 6.2 31.6 31.6 0 000 12a31.6 31.6 0 00.5 5.8 3.02 3.02 0 002.12 2.14c1.88.56 9.38.56 9.38.56s7.5 0 9.38-.56a3.02 3.02 0 002.12-2.14A31.6 31.6 0 0024 12a31.6 31.6 0 00-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
                     </a>
-                    <a href="{{ route('home') }}" aria-label="Instagram" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#E4405F] text-white flex items-center justify-center transition">
+                    <a href="{{ $siteSettings['instagram_url'] ?: route('home') }}" @if($siteSettings['instagram_url']) target="_blank" rel="noopener" @endif aria-label="Instagram" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#E4405F] text-white flex items-center justify-center transition">
                         <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 01-1.4-.9 3.9 3.9 0 01-.9-1.4c-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.8s0-3.6.1-4.8c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.2-.1 1.6-.1 4.8-.1zM12 6.8a5.2 5.2 0 100 10.4 5.2 5.2 0 000-10.4zm0 8.6a3.4 3.4 0 110-6.8 3.4 3.4 0 010 6.8zm6.4-8.8a1.2 1.2 0 11-2.4 0 1.2 1.2 0 012.4 0z"/></svg>
                     </a>
-                    <a href="{{ route('home') }}" aria-label="LinkedIn" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#0A66C2] text-white flex items-center justify-center transition">
+                    <a href="{{ $siteSettings['linkedin_url'] ?: route('home') }}" @if($siteSettings['linkedin_url']) target="_blank" rel="noopener" @endif aria-label="LinkedIn" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#0A66C2] text-white flex items-center justify-center transition">
                         <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h14m-.5 15.5v-5.3a3.26 3.26 0 00-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 011.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 001.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 00-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
                     </a>
-                    <a href="{{ route('home') }}" aria-label="X" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-white hover:text-black text-white flex items-center justify-center transition">
+                    <a href="{{ $siteSettings['x_url'] ?: route('home') }}" @if($siteSettings['x_url']) target="_blank" rel="noopener" @endif aria-label="X" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-white hover:text-black text-white flex items-center justify-center transition">
                         <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
                     </a>
                 </div>
@@ -630,19 +639,19 @@
                 <ul class="space-y-2.5 text-xs leading-relaxed">
                     <li class="flex items-start gap-2">
                         <span class="text-[#72BF44] mt-0.5">&#9679;</span>
-                        <span>Head Office: Kusholi Bhaban, 4th Floor, 238/1 Begum Rokeya Sarani, Dhaka-1207</span>
+                        <span>{{ $siteAddress }}</span>
                     </li>
                     <li class="flex items-center gap-2">
                         <span class="text-[#72BF44]">&#9742;</span>
-                        <a href="tel:09612000810" class="text-white font-semibold hover:text-[#72BF44]">Hotline: 09612-000810</a>
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $siteHotline) }}" class="text-white font-semibold hover:text-[#72BF44]">Hotline: {{ $siteHotline }}</a>
                     </li>
                     <li class="flex items-center gap-2">
                         <span class="text-[#25D366]">&#9993;</span>
-                        <span>WhatsApp Support: +880 1711-000810</span>
+                        <span>WhatsApp Support: {{ $siteWhatsapp }}</span>
                     </li>
                     <li class="flex items-center gap-2">
                         <span class="text-[#72BF44]">&#64;</span>
-                        <span>support@zagotechbd.com</span>
+                        <span>{{ $siteEmail }}</span>
                     </li>
                 </ul>
             </div>
@@ -669,7 +678,7 @@
                     @endforeach
                 </div>
                 <p class="text-xs text-neutral-500 text-center lg:text-right">
-                    &copy; {{ date('Y') }} Zagotechbd. All rights reserved. Prices are subject to change without prior notice.
+                    &copy; {{ date('Y') }} {{ ucfirst(strtolower($siteBrand)) }}. All rights reserved. {{ $siteCopyrightNote }}
                 </p>
             </div>
         </div>
