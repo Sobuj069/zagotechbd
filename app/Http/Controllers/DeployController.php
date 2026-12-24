@@ -30,6 +30,7 @@ class DeployController extends Controller
                 .$this->runCommand('db:seed', ['--force' => true]),
             'storage-link' => $this->runCommand('storage:link'),
             'fix-storage' => $this->fixStorage(),
+            'upload-check' => $this->uploadCheck(),
             'optimize-clear' => $this->runCommand('optimize:clear'),
             default => abort(404, 'Unknown deploy action.'),
         };
@@ -68,6 +69,65 @@ class DeployController extends Controller
         }
 
         return $log."\n".$this->runCommand('storage:link')."\n".$this->runCommand('optimize:clear');
+    }
+
+    private function uploadCheck(): string
+    {
+        $lines = [
+            '=== PHP UPLOAD CONFIG ===',
+            'PHP Version: '.PHP_VERSION,
+            'file_uploads: '.ini_get('file_uploads'),
+            'upload_max_filesize: '.ini_get('upload_max_filesize'),
+            'post_max_size: '.ini_get('post_max_size'),
+            'memory_limit: '.ini_get('memory_limit'),
+            'max_execution_time: '.ini_get('max_execution_time'),
+            'upload_tmp_dir: '.(ini_get('upload_tmp_dir') ?: sys_get_temp_dir()),
+            'sys_temp_writable: '.(is_writable(sys_get_temp_dir()) ? 'YES' : 'NO'),
+            'ext_fileinfo: '.(extension_loaded('fileinfo') ? 'YES' : 'NO'),
+            'ext_gd: '.(extension_loaded('gd') ? 'YES' : 'NO'),
+            '',
+            '=== APP & LIVEWIRE CONFIG ===',
+            'APP_ENV: '.config('app.env'),
+            'APP_URL: '.config('app.url'),
+            'FILESYSTEM_DISK: '.config('filesystems.default'),
+            'livewire.tmp.disk: '.(config('livewire.temporary_file_upload.disk') ?? 'null'),
+            'livewire.tmp.dir: '.(config('livewire.temporary_file_upload.directory') ?? 'null'),
+            '',
+            '=== STORAGE DIRECTORIES ===',
+        ];
+
+        $paths = [
+            'storage/app/public',
+            'storage/app/public/livewire-tmp',
+            'storage/app/public/products',
+            'storage/app/public/categories',
+            'storage/app/public/banners',
+            'storage/app/public/settings',
+            'storage/app/public/drivers',
+            'storage/app/private/livewire-tmp',
+            'public/storage',
+        ];
+
+        foreach ($paths as $rel) {
+            $full = base_path($rel);
+            $exists = file_exists($full);
+            $isLink = is_link($full);
+            $writable = $exists && is_writable($full);
+            $target = $isLink ? ' -> '.@readlink($full) : '';
+            $lines[] = sprintf('%s: exists=%s writable=%s link=%s%s', $rel, $exists ? 'YES' : 'NO', $writable ? 'YES' : 'NO', $isLink ? 'YES' : 'NO', $target);
+        }
+
+        $logFile = storage_path('logs/laravel.log');
+        $lines[] = '';
+        $lines[] = '=== LAST 40 LINES OF laravel.log ===';
+        if (is_file($logFile)) {
+            $content = @file($logFile) ?: [];
+            $lines[] = implode('', array_slice($content, -40));
+        } else {
+            $lines[] = '(no laravel.log found)';
+        }
+
+        return implode("\n", $lines);
     }
 
     /**
