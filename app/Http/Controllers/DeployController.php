@@ -119,10 +119,19 @@ class DeployController extends Controller
 
         $logFile = storage_path('logs/laravel.log');
         $lines[] = '';
-        $lines[] = '=== LAST 40 LINES OF laravel.log ===';
+        $lines[] = '=== LATEST ERROR HEADLINES ===';
         if (is_file($logFile)) {
             $content = @file($logFile) ?: [];
-            $lines[] = implode('', array_slice($content, -40));
+            $errorLines = array_values(array_filter(
+                $content,
+                fn (string $l): bool => str_contains($l, '.ERROR:') || str_contains($l, '.CRITICAL:'),
+            ));
+            foreach (array_slice($errorLines, -8) as $errLine) {
+                $lines[] = mb_substr(trim($errLine), 0, 260);
+            }
+            if ($errorLines === []) {
+                $lines[] = '(no ERROR lines found)';
+            }
         } else {
             $lines[] = '(no laravel.log found)';
         }
