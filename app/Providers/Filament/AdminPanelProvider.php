@@ -7,6 +7,7 @@ use App\Filament\Widgets\RecentOrdersWidget;
 use App\Filament\Widgets\RevenueTrendChart;
 use App\Filament\Widgets\SalesByCategoryChart;
 use App\Filament\Widgets\ShopStatsOverview;
+use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -33,9 +34,10 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->brandName('Zagotechbd Admin')
+            ->defaultThemeMode(ThemeMode::Light)
             ->login()
             ->colors([
-                'primary' => Color::Green,
+                'primary' => Color::Blue,
             ])
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
@@ -150,7 +152,7 @@ class AdminPanelProvider extends PanelProvider
                             border-top: 1px solid #1e3a5f !important;
                         }
 
-                        /* Crisp dark-bordered table format across all Filament Admin resources */
+                        /* Crisp bordered tables — Light Mode */
                         .fi-ta-ctn {
                             border: 1.5px solid #64748b !important;
                             border-radius: 0.5rem !important;
@@ -160,10 +162,10 @@ class AdminPanelProvider extends PanelProvider
                         .fi-ta-table {
                             border-collapse: collapse !important;
                         }
-                        .fi-ta-table thead tr {
+                        html:not(.dark) .fi-ta-table thead tr {
                             background-color: #e2e8f0 !important;
                         }
-                        .fi-ta-header-cell {
+                        html:not(.dark) .fi-ta-header-cell {
                             border-bottom: 1.5px solid #64748b !important;
                             border-right: 1px solid #94a3b8 !important;
                             font-weight: 700 !important;
@@ -173,31 +175,73 @@ class AdminPanelProvider extends PanelProvider
                         .fi-ta-cell:last-child {
                             border-right: none !important;
                         }
-                        .fi-ta-cell {
+                        html:not(.dark) .fi-ta-cell {
                             border-bottom: 1px solid #94a3b8 !important;
                             border-right: 1px solid #cbd5e1 !important;
+                            color: #0f172a;
                         }
-                        .fi-ta-row:nth-child(even) {
-                            background-color: #f8fafc !important;
+                        html:not(.dark) .fi-ta-row:nth-child(odd) {
+                            background-color: #ffffff !important;
                         }
-                        .fi-ta-row {
-                            transition: background-color 140ms ease;
+                        html:not(.dark) .fi-ta-row:nth-child(even) {
+                            background-color: #f1f5f9 !important;
                         }
-                        .fi-ta-row:hover {
-                            background-color: #ecfdf5 !important;
+                        html:not(.dark) .fi-ta-row:hover {
+                            background-color: #dbeafe !important;
                         }
-
-                        /* Stronger borders on form sections and inputs for crisp readability */
-                        .fi-section {
+                        html:not(.dark) .fi-section {
                             border: 1.5px solid #94a3b8 !important;
                             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
                         }
-                        .fi-section-header {
+                        html:not(.dark) .fi-section-header {
                             border-bottom: 1px solid #cbd5e1 !important;
                             background-color: #f8fafc !important;
                         }
-                        .fi-input-wrp {
+                        html:not(.dark) .fi-input-wrp {
                             border: 1px solid #94a3b8 !important;
+                        }
+
+                        /* High-Contrast Dark Mode — every row, cell & heading crisp and readable */
+                        .dark .fi-ta-ctn {
+                            border-color: #475569 !important;
+                            background-color: #0f172a !important;
+                        }
+                        .dark .fi-ta-table thead tr {
+                            background-color: #1e293b !important;
+                        }
+                        .dark .fi-ta-header-cell {
+                            border-bottom: 1.5px solid #475569 !important;
+                            border-right: 1px solid #334155 !important;
+                            color: #f8fafc !important;
+                            font-weight: 700 !important;
+                        }
+                        .dark .fi-ta-cell {
+                            border-bottom: 1px solid #334155 !important;
+                            border-right: 1px solid #334155 !important;
+                            color: #f1f5f9 !important;
+                        }
+                        .dark .fi-ta-row:nth-child(odd) {
+                            background-color: #0f172a !important;
+                        }
+                        .dark .fi-ta-row:nth-child(even) {
+                            background-color: #162238 !important;
+                        }
+                        .dark .fi-ta-row:hover {
+                            background-color: #1e3a5f !important;
+                        }
+                        .dark .fi-section {
+                            border: 1.5px solid #334155 !important;
+                            background-color: #0f172a !important;
+                        }
+                        .dark .fi-section-header {
+                            border-bottom: 1px solid #334155 !important;
+                            background-color: #162238 !important;
+                        }
+                        .dark .fi-input-wrp {
+                            border-color: #475569 !important;
+                        }
+                        .fi-ta-row {
+                            transition: background-color 140ms ease;
                         }
 
                         /* Framer Motion-style Spring Animations (GPU-accelerated, zero JS overhead) */
@@ -231,11 +275,17 @@ class AdminPanelProvider extends PanelProvider
                         .fi-wi-widget:nth-child(4) { animation-delay: 290ms; }
                         .fi-wi-widget:nth-child(5) { animation-delay: 350ms; }
 
-                        .fi-wi-stats-overview-stat,
-                        .fi-wi-chart {
+                        html:not(.dark) .fi-wi-stats-overview-stat,
+                        html:not(.dark) .fi-wi-chart {
                             border: 1.5px solid #cbd5e1 !important;
                             border-radius: 0.75rem !important;
                             transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease !important;
+                        }
+                        .dark .fi-wi-stats-overview-stat,
+                        .dark .fi-wi-chart {
+                            border: 1.5px solid #334155 !important;
+                            background-color: #0f172a !important;
+                            border-radius: 0.75rem !important;
                         }
                         .fi-wi-stats-overview-stat:hover,
                         .fi-wi-chart:hover {

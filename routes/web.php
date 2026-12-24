@@ -4,6 +4,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\DeployController;
+use App\Http\Controllers\DriverController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderInvoiceController;
 use App\Http\Controllers\OrderLabelController;
@@ -27,6 +28,8 @@ Route::get('/product/{product:slug}', [ProductController::class, 'show'])->name(
 Route::post('/product/{product:slug}/reviews', [ReviewController::class, 'store'])->name('product.review');
 Route::get('/pc-builder', [PcBuilderController::class, 'index'])->name('pc-builder.index');
 Route::post('/pc-builder/add-to-cart', [PcBuilderController::class, 'addToCart'])->name('pc-builder.add');
+Route::get('/drivers', [DriverController::class, 'index'])->name('drivers.index');
+Route::get('/drivers/{driver:slug}/download', [DriverController::class, 'download'])->name('drivers.download');
 
 Route::prefix('cart')->name('cart.')->group(function (): void {
     Route::get('/', [CartController::class, 'index'])->name('index');

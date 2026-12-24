@@ -133,7 +133,7 @@ class CheckoutController extends Controller
 
         $validated = $request->validate([
             'customer_name' => ['required', 'string', 'max:255'],
-            'customer_email' => ['required', 'email', 'max:255'],
+            'customer_email' => ['nullable', 'email', 'max:255'],
             'customer_phone' => ['required', 'string', 'max:30'],
             'shipping_address' => ['required', 'string', 'max:500'],
             'city' => ['required', 'string', 'max:100'],
@@ -201,7 +201,7 @@ class CheckoutController extends Controller
             $order = Order::query()->create([
                 'user_id' => $request->user()?->id,
                 'customer_name' => $validated['customer_name'],
-                'customer_email' => $validated['customer_email'],
+                'customer_email' => filled($validated['customer_email'] ?? null) ? trim((string) $validated['customer_email']) : null,
                 'customer_ip' => $request->ip(),
                 'customer_phone' => $validated['customer_phone'],
                 'shipping_address' => $validated['shipping_address'],

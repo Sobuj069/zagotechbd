@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['key', 'value'])]
 class SiteSetting extends Model
@@ -20,9 +21,15 @@ class SiteSetting extends Model
         return [
             'site_name' => 'ZAGOTECHBD',
             'site_tagline' => 'Trusted Computer & Tech Shop in Bangladesh',
+            'site_logo' => '',
+            'site_favicon' => '',
+            'theme_primary_color' => '#72BF44',
+            'theme_primary_dark' => '#5EA632',
+            'theme_header_bg' => '#000000',
             'hotline' => '09612-000810',
             'support_email' => 'support@zagotechbd.com',
             'whatsapp' => '+880 1711-000810',
+            'whatsapp_message' => 'Assalamu Alaikum! I need help with a product or order from Zagotechbd.',
             'head_office' => 'Head Office: Kusholi Bhaban, 4th Floor, 238/1 Begum Rokeya Sarani, Dhaka-1207',
             'footer_copyright' => 'Prices are subject to change without prior notice.',
             'facebook_url' => '',
@@ -141,5 +148,41 @@ class SiteSetting extends Model
     public static function flushCache(): void
     {
         Cache::forget(self::CACHE_KEY);
+    }
+
+    public static function mediaUrl(string $key): ?string
+    {
+        $val = trim((string) static::getValue($key, ''));
+        if ($val === '') {
+            return null;
+        }
+
+        if (str_starts_with($val, 'http://') || str_starts_with($val, 'https://')) {
+            return $val;
+        }
+
+        $normalized = ltrim($val, '/');
+        if (str_starts_with($normalized, 'images/')) {
+            return asset($normalized);
+        }
+
+        return Storage::disk('public')->url($val);
+    }
+
+    public static function whatsappUrl(): string
+    {
+        $raw = (string) static::getValue('whatsapp', '');
+        $digits = preg_replace('/\D+/', '', $raw) ?? '';
+        if ($digits === '') {
+            return route('order.track');
+        }
+        if (str_starts_with($digits, '0')) {
+            $digits = '88'.$digits;
+        }
+
+        $msg = trim((string) static::getValue('whatsapp_message', ''));
+        $url = 'https://wa.me/'.$digits;
+
+        return $msg !== '' ? $url.'?text='.urlencode($msg) : $url;
     }
 }

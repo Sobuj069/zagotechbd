@@ -4,6 +4,8 @@ namespace App\Filament\Pages;
 
 use App\Models\SiteSetting;
 use BackedEnum;
+use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -58,13 +60,49 @@ class SiteSettings extends Page implements HasSchemas
             ->statePath('data')
             ->columns(1)
             ->components([
-                Section::make('Header, Brand & Contact Info')
+                Section::make('Logo, Favicon & Theme Colors')
+                    ->description('Upload your brand logo and customize your storefront colors live.')
+                    ->columns(3)
+                    ->columnSpanFull()
+                    ->schema([
+                        FileUpload::make('site_logo')
+                            ->label('Website Logo (Header & Footer)')
+                            ->image()
+                            ->disk('public')
+                            ->visibility('public')
+                            ->directory('settings')
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])
+                            ->maxSize(5120)
+                            ->fetchFileInformation(false)
+                            ->imagePreviewHeight('70'),
+                        FileUpload::make('site_favicon')
+                            ->label('Browser Favicon')
+                            ->image()
+                            ->disk('public')
+                            ->visibility('public')
+                            ->directory('settings')
+                            ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/x-icon', 'image/svg+xml', 'image/webp'])
+                            ->maxSize(2048)
+                            ->fetchFileInformation(false)
+                            ->imagePreviewHeight('50'),
+                        TextInput::make('site_name')
+                            ->label('Brand Wordmark (Fallback)')
+                            ->required(),
+                        ColorPicker::make('theme_primary_color')
+                            ->label('Primary Theme Color')
+                            ->default('#72BF44'),
+                        ColorPicker::make('theme_primary_dark')
+                            ->label('Hover / Dark Accent Color')
+                            ->default('#5EA632'),
+                        ColorPicker::make('theme_header_bg')
+                            ->label('Header & Footer Background')
+                            ->default('#000000'),
+                    ]),
+
+                Section::make('Contact Info & WhatsApp Chat Button')
                     ->columns(2)
                     ->columnSpanFull()
                     ->schema([
-                        TextInput::make('site_name')
-                            ->label('Brand Wordmark')
-                            ->required(),
                         TextInput::make('site_tagline')
                             ->label('Site Tagline'),
                         TextInput::make('hotline')
@@ -75,7 +113,13 @@ class SiteSettings extends Page implements HasSchemas
                             ->email()
                             ->required(),
                         TextInput::make('whatsapp')
-                            ->label('WhatsApp Number'),
+                            ->label('WhatsApp Number (for Chat Button)')
+                            ->placeholder('e.g. 01711000810 or +8801711000810')
+                            ->helperText('Clicking the floating bottom-right Chat button opens this WhatsApp number.'),
+                        TextInput::make('whatsapp_message')
+                            ->label('Default WhatsApp Message')
+                            ->placeholder('Assalamu Alaikum! I need help with an order.')
+                            ->columnSpanFull(),
                         TextInput::make('footer_copyright')
                             ->label('Footer Note / Disclaimer'),
                         Textarea::make('head_office')

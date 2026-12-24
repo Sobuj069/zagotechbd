@@ -33,9 +33,10 @@ class BranchForm
                             ->rows(2)
                             ->columnSpanFull(),
                         TextInput::make('map_url')
-                            ->label('Google Maps URL')
-                            ->url()
-                            ->placeholder('https://maps.google.com/...'),
+                            ->label('Google Maps URL (Optional)')
+                            ->maxLength(1000)
+                            ->placeholder('https://maps.google.com/...')
+                            ->helperText('Paste any Google Maps share link (or leave blank).'),
                         TextInput::make('sort_order')
                             ->numeric()
                             ->default(1)

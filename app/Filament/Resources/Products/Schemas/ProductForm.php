@@ -95,8 +95,11 @@ class ProductForm
                             ->label('Main Thumbnail Image')
                             ->image()
                             ->disk('public')
+                            ->visibility('public')
                             ->directory('products')
-                            ->imageEditor()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                            ->maxSize(10240)
+                            ->fetchFileInformation(false)
                             ->imagePreviewHeight('160')
                             ->openable()
                             ->downloadable(),
@@ -113,7 +116,11 @@ class ProductForm
                             ->openable()
                             ->downloadable()
                             ->disk('public')
+                            ->visibility('public')
                             ->directory('products/gallery')
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                            ->maxSize(10240)
+                            ->fetchFileInformation(false)
                             ->columnSpanFull(),
                     ]),
                 Section::make('Tech Specifications')

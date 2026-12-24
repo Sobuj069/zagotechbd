@@ -137,7 +137,7 @@
                         </div>
 
                         <div>
-                            <label for="customer_email" class="block text-xs font-bold text-neutral-700 mb-1">Email Address <span class="text-[#DC3545]">*</span></label>
+                            <label for="customer_email" class="block text-xs font-bold text-neutral-700 mb-1">Email Address <span class="text-neutral-400 font-normal">(optional)</span></label>
                             <input
                                 id="customer_email"
                                 type="email"
@@ -145,8 +145,7 @@
                                 x-model="email"
                                 @input="scheduleLeadSave()"
                                 @blur="saveLead()"
-                                placeholder="you@example.com"
-                                required
+                                placeholder="you@example.com (optional)"
                                 class="w-full h-10 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-[#72BF44]"
                             >
                             @error('customer_email') <p class="text-xs text-[#DC3545] mt-1">{{ $message }}</p> @enderror

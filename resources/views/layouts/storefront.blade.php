@@ -10,6 +10,12 @@
         $initialCart = app(\App\Services\CartService::class)->toArray();
         $siteSettings = \App\Models\SiteSetting::allCached();
         $siteBrand = $siteSettings['site_name'] ?: 'ZAGOTECHBD';
+        $siteLogoUrl = \App\Models\SiteSetting::mediaUrl('site_logo');
+        $siteFaviconUrl = \App\Models\SiteSetting::mediaUrl('site_favicon');
+        $themePrimary = preg_match('/^#[0-9a-fA-F]{6}$/', (string) ($siteSettings['theme_primary_color'] ?? '')) ? $siteSettings['theme_primary_color'] : '#72BF44';
+        $themePrimaryDark = preg_match('/^#[0-9a-fA-F]{6}$/', (string) ($siteSettings['theme_primary_dark'] ?? '')) ? $siteSettings['theme_primary_dark'] : '#5EA632';
+        $themeHeaderBg = preg_match('/^#[0-9a-fA-F]{6}$/', (string) ($siteSettings['theme_header_bg'] ?? '')) ? $siteSettings['theme_header_bg'] : '#000000';
+        $whatsappChatUrl = \App\Models\SiteSetting::whatsappUrl();
         $siteHotline = $siteSettings['hotline'] ?: '09612-000810';
         $siteEmail = $siteSettings['support_email'] ?: 'support@zagotechbd.com';
         $siteWhatsapp = $siteSettings['whatsapp'] ?: '+880 1711-000810';
@@ -26,11 +32,22 @@
         window.__INITIAL_CART__ = @json($initialCart);
         window.__FREE_SHIPPING_THRESHOLD__ = {{ $freeShippingThreshold }};
     </script>
+    @if($siteFaviconUrl)
+        <link rel="icon" href="{{ $siteFaviconUrl }}">
+    @endif
+    <style>
+        :root {
+            --color-brand: {{ $themePrimary }};
+            --color-brand-dark: {{ $themePrimaryDark }};
+            --zago-header-bg: {{ $themeHeaderBg }};
+        }
+        header.zago-themed-header, footer.zago-themed-footer { background-color: var(--zago-header-bg) !important; }
+    </style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body x-data class="bg-[#F2F2F2] text-neutral-900 antialiased flex flex-col min-h-screen font-sans pb-14 md:pb-0">
     {{-- Sticky Pure Black Header (Desktop 3-Tier + Ryans Mobile Single-Row) --}}
-    <header class="sticky top-0 z-40 bg-black text-white shadow-md">
+    <header class="zago-themed-header sticky top-0 z-40 bg-black text-white shadow-md">
         {{-- Mobile Header Bar (md:hidden — Ryans Mobile Style) --}}
         <div class="md:hidden">
             <div class="px-3 h-13 flex items-center justify-between gap-2">
@@ -48,11 +65,15 @@
 
                 {{-- Center: ZAGOTECHBD Wordmark + BD Flag --}}
                 <a href="{{ route('home') }}" class="flex items-center gap-1.5 shrink-0">
-                    <span class="text-lg font-extrabold italic tracking-tight text-[#72BF44]">{{ $siteBrand }}</span>
-                    <svg class="w-5 h-3.5 rounded-[2px] shrink-0" viewBox="0 0 20 14" aria-label="Bangladesh">
-                        <rect width="20" height="14" fill="#006A4E"/>
-                        <circle cx="9" cy="7" r="4" fill="#F42A41"/>
-                    </svg>
+                    @if($siteLogoUrl)
+                        <img src="{{ $siteLogoUrl }}" alt="{{ $siteBrand }}" class="h-8 max-w-[140px] object-contain">
+                    @else
+                        <span class="text-lg font-extrabold italic tracking-tight text-[#72BF44]">{{ $siteBrand }}</span>
+                        <svg class="w-5 h-3.5 rounded-[2px] shrink-0" viewBox="0 0 20 14" aria-label="Bangladesh">
+                            <rect width="20" height="14" fill="#006A4E"/>
+                            <circle cx="9" cy="7" r="4" fill="#F42A41"/>
+                        </svg>
+                    @endif
                 </a>
 
                 {{-- Right: Search Toggle + Cart Drawer Trigger --}}
@@ -145,6 +166,9 @@
                         <a href="{{ route('shop.index', ['sort' => 'latest']) }}" class="inline-flex items-center gap-1 text-[#FFD700] hover:text-white transition font-medium">
                             <span>New Arrival</span>
                         </a>
+                        <a href="{{ route('drivers.index') }}" class="inline-flex items-center gap-1 hover:text-[#72BF44] transition">
+                            <span>Drivers</span>
+                        </a>
                         <a href="{{ url('/admin') }}" class="inline-flex items-center gap-1 text-[#72BF44] hover:text-white transition font-medium">
                             <span>Admin</span>
                         </a>
@@ -155,13 +179,17 @@
             {{-- Tier 2: Main Header Bar --}}
             <div class="max-w-[1380px] mx-auto px-5 py-2.5 flex items-center justify-between gap-4">
                 <a href="{{ route('home') }}" class="flex items-center gap-2 shrink-0 group">
-                    <span class="text-2xl font-extrabold italic tracking-tight text-[#72BF44] group-hover:brightness-110 transition">
-                        {{ $siteBrand }}
-                    </span>
-                    <svg class="w-5 h-3.5 rounded-[2px] shrink-0 shadow-xs" viewBox="0 0 20 14" aria-label="Bangladesh">
-                        <rect width="20" height="14" fill="#006A4E"/>
-                        <circle cx="9" cy="7" r="4" fill="#F42A41"/>
-                    </svg>
+                    @if($siteLogoUrl)
+                        <img src="{{ $siteLogoUrl }}" alt="{{ $siteBrand }}" class="h-9 max-w-[190px] object-contain">
+                    @else
+                        <span class="text-2xl font-extrabold italic tracking-tight text-[#72BF44] group-hover:brightness-110 transition">
+                            {{ $siteBrand }}
+                        </span>
+                        <svg class="w-5 h-3.5 rounded-[2px] shrink-0 shadow-xs" viewBox="0 0 20 14" aria-label="Bangladesh">
+                            <rect width="20" height="14" fill="#006A4E"/>
+                            <circle cx="9" cy="7" r="4" fill="#F42A41"/>
+                        </svg>
+                    @endif
                 </a>
 
                 <form action="{{ route('shop.index') }}" method="GET" class="flex-1 max-w-2xl">
@@ -555,15 +583,19 @@
     </main>
 
     {{-- Pure Black 4-Column Footer --}}
-    <footer class="bg-black text-neutral-400 mt-14 border-t border-neutral-900">
+    <footer class="zago-themed-footer bg-black text-neutral-400 mt-14 border-t border-neutral-900">
         <div class="max-w-[1380px] mx-auto px-3 sm:px-5 py-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8">
             <div class="lg:col-span-4 space-y-4">
                 <a href="{{ route('home') }}" class="inline-flex items-center gap-2">
-                    <span class="text-xl font-extrabold italic tracking-tight text-[#72BF44]">{{ $siteBrand }}</span>
-                    <svg class="w-5 h-3.5 rounded-[2px]" viewBox="0 0 20 14" aria-hidden="true">
-                        <rect width="20" height="14" fill="#006A4E"/>
-                        <circle cx="9" cy="7" r="4" fill="#F42A41"/>
-                    </svg>
+                    @if($siteLogoUrl)
+                        <img src="{{ $siteLogoUrl }}" alt="{{ $siteBrand }}" class="h-9 max-w-[180px] object-contain">
+                    @else
+                        <span class="text-xl font-extrabold italic tracking-tight text-[#72BF44]">{{ $siteBrand }}</span>
+                        <svg class="w-5 h-3.5 rounded-[2px]" viewBox="0 0 20 14" aria-hidden="true">
+                            <rect width="20" height="14" fill="#006A4E"/>
+                            <circle cx="9" cy="7" r="4" fill="#F42A41"/>
+                        </svg>
+                    @endif
                 </a>
 
                 <div class="flex items-center gap-2">
@@ -730,9 +762,10 @@
 
     {{-- Floating WhatsApp Support Button (lifted above mobile bottom nav) --}}
     <a
-        href="{{ route('order.track') }}"
-        title="Customer Support & Order Tracking"
-        aria-label="Customer Support"
+        href="{{ $whatsappChatUrl }}"
+        @if(str_starts_with($whatsappChatUrl, 'http')) target="_blank" rel="noopener" @endif
+        title="Chat on WhatsApp"
+        aria-label="Chat on WhatsApp"
         class="fixed bottom-18 md:bottom-5 right-3.5 md:right-5 z-30 w-11 h-11 md:w-12 md:h-12 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white shadow-lg flex items-center justify-center transition"
     >
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

@@ -64,8 +64,8 @@ class OrderForm
                         TextInput::make('customer_name')
                             ->required(),
                         TextInput::make('customer_email')
-                            ->email()
-                            ->required(),
+                            ->label('Customer Email (Optional)')
+                            ->email(),
                         TextInput::make('customer_phone')
                             ->tel()
                             ->required(),

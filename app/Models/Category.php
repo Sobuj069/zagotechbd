@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['name', 'slug', 'description', 'image', 'is_active', 'sort_order', 'meta_title', 'meta_description', 'meta_keywords'])]
 class Category extends Model
@@ -34,5 +35,23 @@ class Category extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    public function imageUrl(): ?string
+    {
+        if (! $this->image) {
+            return null;
+        }
+
+        if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+            return $this->image;
+        }
+
+        $normalized = ltrim($this->image, '/');
+        if (str_starts_with($normalized, 'images/')) {
+            return asset($normalized);
+        }
+
+        return Storage::disk('public')->url($this->image);
     }
 }

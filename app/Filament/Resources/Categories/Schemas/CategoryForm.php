@@ -35,10 +35,16 @@ class CategoryForm
                             ->rows(3)
                             ->columnSpanFull(),
                         FileUpload::make('image')
+                            ->label('Category Image (Top Categories Card)')
                             ->image()
                             ->disk('public')
+                            ->visibility('public')
                             ->directory('categories')
-                            ->imageEditor(),
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'])
+                            ->maxSize(10240)
+                            ->fetchFileInformation(false)
+                            ->imagePreviewHeight('120')
+                            ->helperText('Recommended: square transparent PNG or JPG (300×300px).'),
                         TextInput::make('sort_order')
                             ->numeric()
                             ->default(0)

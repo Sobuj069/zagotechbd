@@ -235,11 +235,20 @@
                 </div>
                 <div class="flex md:grid md:grid-cols-6 gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1">
                     @foreach($categories as $index => $category)
-                        @php $grad = $chipGradients[$index % count($chipGradients)]; @endphp
-                        <a href="{{ route('shop.index', ['category' => $category->slug]) }}" class="min-w-[116px] md:min-w-0 shrink-0 snap-start rounded-xl md:rounded-md bg-gradient-to-br {{ $grad }} text-white px-3 py-3 md:py-4 flex flex-col items-center justify-center text-center shadow-xs hover:brightness-105 md:hover:-translate-y-0.5 transition">
-                            @include('components.category-icon', ['slug' => $category->slug, 'class' => 'w-6 h-6 md:w-7 md:h-7 mb-1'])
+                        @php
+                            $grad = $chipGradients[$index % count($chipGradients)];
+                            $catImage = $category->imageUrl();
+                        @endphp
+                        <a href="{{ route('shop.index', ['category' => $category->slug]) }}" class="min-w-[116px] md:min-w-0 shrink-0 snap-start rounded-xl md:rounded-md {{ $catImage ? 'bg-white border border-neutral-200 hover:border-[#72BF44] text-neutral-900' : 'bg-gradient-to-br '.$grad.' text-white' }} px-3 py-3 md:py-4 flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md md:hover:-translate-y-0.5 transition">
+                            @if($catImage)
+                                <div class="w-12 h-12 md:w-14 md:h-14 mb-1.5 flex items-center justify-center overflow-hidden rounded-lg bg-neutral-50 p-1">
+                                    <img src="{{ $catImage }}" alt="{{ $category->name }}" class="max-w-full max-h-full object-contain">
+                                </div>
+                            @else
+                                @include('components.category-icon', ['slug' => $category->slug, 'class' => 'w-6 h-6 md:w-7 md:h-7 mb-1'])
+                            @endif
                             <span class="text-xs font-bold leading-tight">{{ $category->name }}</span>
-                            <span class="text-[10px] text-white/85 mt-0.5">{{ $category->products_count }} items</span>
+                            <span class="text-[10px] {{ $catImage ? 'text-neutral-500' : 'text-white/85' }} mt-0.5">{{ $category->products_count }} items</span>
                         </a>
                     @endforeach
                 </div>
@@ -289,21 +298,6 @@
 
         {{-- 6. Dynamic SEO Intro & Showroom Branches --}}
         @if($showShowrooms)
-            @php
-                $branchList = $branches->isNotEmpty()
-                    ? $branches->map(fn ($br) => [
-                        'name' => $br->name,
-                        'address' => $br->address,
-                        'phone' => $br->phone,
-                        'map_url' => $br->map_url ?: route('order.track'),
-                    ])->all()
-                    : [
-                        ['name' => 'Multiplan Center, Dhaka', 'address' => 'Shop 412, Level 4, Elephant Road, Dhaka 1205', 'phone' => '09612-000811', 'map_url' => route('order.track')],
-                        ['name' => 'IDB Bhaban, Agargaon', 'address' => 'BCS Computer City, Shop 204, Agargaon, Dhaka', 'phone' => '09612-000812', 'map_url' => route('order.track')],
-                        ['name' => 'Uttara Sector 7', 'address' => 'House 18, Road 12, Sector 7, Uttara, Dhaka', 'phone' => '09612-000813', 'map_url' => route('order.track')],
-                        ['name' => 'Chattogram GEC Circle', 'address' => 'Yunusco City Centre, Level 3, GEC Circle, Chattogram', 'phone' => '09612-000814', 'map_url' => route('order.track')],
-                    ];
-            @endphp
             <section id="showrooms" class="bg-white rounded border border-neutral-200 p-4 sm:p-6">
                 <h2 class="text-base sm:text-lg font-extrabold text-neutral-900">
                     {{ $settings['seo_heading'] ?? 'Zagotechbd — Trusted Computer & Tech Shop in Bangladesh' }}
@@ -313,21 +307,26 @@
                     <a href="{{ route('shop.index') }}" class="text-[#72BF44] font-semibold hover:underline ml-1">Browse Catalog &rarr;</a>
                 </p>
 
-                <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    @foreach($branchList as $branch)
-                        <div class="rounded border border-neutral-200 bg-[#FAFAFA] p-4 flex flex-col justify-between">
-                            <div>
-                                <h3 class="text-sm font-bold text-neutral-900">{{ $branch['name'] }}</h3>
-                                <p class="mt-1 text-xs text-neutral-600 leading-relaxed">{{ $branch['address'] }}</p>
-                                <p class="mt-2 text-xs font-semibold text-neutral-800">Hotline: {{ $branch['phone'] }}</p>
+                @if($branches->isNotEmpty())
+                    <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        @foreach($branches as $branch)
+                            @php $mapUrl = $branch->map_url ?: ''; @endphp
+                            <div class="rounded border border-neutral-200 bg-[#FAFAFA] p-4 flex flex-col justify-between">
+                                <div>
+                                    <h3 class="text-sm font-bold text-neutral-900">{{ $branch->name }}</h3>
+                                    <p class="mt-1 text-xs text-neutral-600 leading-relaxed">{{ $branch->address }}</p>
+                                    <p class="mt-2 text-xs font-semibold text-neutral-800">Hotline: {{ $branch->phone }}</p>
+                                </div>
+                                @if($mapUrl !== '')
+                                    <a href="{{ $mapUrl }}" @if(str_starts_with($mapUrl, 'http')) target="_blank" rel="noopener" @endif class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#72BF44] hover:underline">
+                                        <span>&#9679;</span>
+                                        <span>See in Map</span>
+                                    </a>
+                                @endif
                             </div>
-                            <a href="{{ $branch['map_url'] }}" @if(str_starts_with($branch['map_url'], 'http')) target="_blank" rel="noopener" @endif class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#72BF44] hover:underline">
-                                <span>&#9679;</span>
-                                <span>See in Map</span>
-                            </a>
-                        </div>
-                    @endforeach
-                </div>
+                        @endforeach
+                    </div>
+                @endif
             </section>
         @endif
     </div>
