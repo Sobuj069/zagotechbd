@@ -32,7 +32,7 @@
             padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;
             text-decoration: none; border: 1px solid transparent; cursor: pointer;
         }
-        .btn-green { background: #72BF44; color: #fff; }
+        .btn-green { background: #0E94C4; color: #fff; }
         .btn-outline { background: transparent; color: #e2e8f0; border-color: #64748b; }
         .btn-outline.active { background: #fff; color: #0f172a; border-color: #fff; }
 
@@ -78,7 +78,7 @@
             color: #0b1f3a;
             margin: 0;
         }
-        .inv-brand span { color: #72BF44; }
+        .inv-brand span { color: #0E94C4; }
         .inv-sub { font-size: {{ $paper === 'a5' ? '8.5px' : '10.5px' }}; color: #475569; line-height: 1.4; margin-top: 3px; }
         .inv-title-box { text-align: right; }
         .inv-title {
@@ -249,7 +249,7 @@
         <section class="invoice-page">
             <header class="inv-header">
                 <div>
-                    <h1 class="inv-brand">{{ $siteName }}</h1>
+                    <img src="{{ \App\Models\SiteSetting::mediaUrl('site_logo') ?: asset('images/brand/zagotechbd-logo-dark.svg') }}" alt="{{ $siteName }}" style="height: {{ $paper === 'a5' ? '26px' : '36px' }}; width: auto; max-width: 210px; object-fit: contain; display: block; margin-bottom: 4px;">
                     <div class="inv-sub">
                         {{ $siteTagline }}<br>
                         {{ $headOffice }}<br>

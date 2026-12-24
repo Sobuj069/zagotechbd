@@ -90,13 +90,13 @@ class SiteSettings extends Page implements HasSchemas
                             ->required(),
                         ColorPicker::make('theme_primary_color')
                             ->label('Primary Theme Color')
-                            ->default('#72BF44'),
+                            ->default('#0E94C4'),
                         ColorPicker::make('theme_primary_dark')
                             ->label('Hover / Dark Accent Color')
-                            ->default('#5EA632'),
+                            ->default('#0A78A0'),
                         ColorPicker::make('theme_header_bg')
                             ->label('Header & Footer Background')
-                            ->default('#000000'),
+                            ->default('#0B2F56'),
                     ]),
 
                 Section::make('Contact Info & WhatsApp Chat Button')

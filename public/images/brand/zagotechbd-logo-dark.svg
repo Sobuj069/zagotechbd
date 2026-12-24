@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" fill="none" role="img" aria-label="Zagotechbd">
+  <!-- Digital Pixel Squares -->
+  <rect x="4" y="10" width="8" height="8" rx="1" fill="#0E94C4"/>
+  <rect x="15" y="13" width="6" height="6" rx="1" fill="#38BDF8"/>
+  <rect x="7" y="22" width="7" height="7" rx="1" fill="#0E94C4"/>
+  <rect x="17" y="24" width="6" height="6" rx="1" fill="#7DD3FC"/>
+  <rect x="12" y="34" width="6" height="6" rx="1" fill="#0E94C4"/>
+  <!-- Bold Geometric Z -->
+  <path d="M23 18H82V31L43 68H82V80H21V67L60 30H23V18Z" fill="#0B2F56"/>
+  <!-- Dynamic Cyan Swoosh -->
+  <path d="M11 41C31 45 48 56 63 80H51C42 61 28 49 9 43L11 41Z" fill="#0E94C4"/>
+  <path d="M13 38C34 42 53 54 69 80H64C49 57 32 45 11 41L13 38Z" fill="#38BDF8"/>
+  <!-- Wordmark -->
+  <text x="90" y="64" font-family="Michroma, 'Segoe UI', Arial, sans-serif" font-size="38" letter-spacing="1" fill="#0B2F56">agotech<tspan fill="#0E94C4">bd</tspan></text>
+</svg>
