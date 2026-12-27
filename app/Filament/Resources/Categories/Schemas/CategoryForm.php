@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Categories\Schemas;
 
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -31,6 +32,12 @@ class CategoryForm
                             ->required()
                             ->maxLength(255)
                             ->unique(ignoreRecord: true),
+                        Select::make('parent_id')
+                            ->label('Parent Category (for Subcategory)')
+                            ->relationship('parent', 'name', fn ($query, $record) => $record ? $query->where('id', '!=', $record->id) : $query)
+                            ->searchable()
+                            ->preload()
+                            ->placeholder('None (Top-level Category)'),
                         Textarea::make('description')
                             ->rows(3)
                             ->columnSpanFull(),

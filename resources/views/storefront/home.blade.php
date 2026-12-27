@@ -285,6 +285,23 @@
             </section>
         @endif
 
+        {{-- 4b. Dynamic Homepage Rows (Best Selling, Discounted, Suggested, Customer Favorites, etc.) --}}
+        @foreach($dynamicRows ?? [] as $row)
+            <section>
+                <div class="ryans-section-bar">
+                    <h2 class="ryans-section-tag">{{ $row['title'] }}</h2>
+                    <a href="{{ $row['url'] }}" class="text-xs font-semibold text-[#72BF44] hover:underline pb-1.5">
+                        See all &rsaquo;
+                    </a>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
+                    @foreach($row['products'] as $product)
+                        <x-product-card :product="$product" variant="home" />
+                    @endforeach
+                </div>
+            </section>
+        @endforeach
+
         {{-- 5. Top Brands (Single-Row Continuous Side-by-Side Auto-Scroll Marquee) --}}
         @if($showBrands && $brands->isNotEmpty())
             <section>

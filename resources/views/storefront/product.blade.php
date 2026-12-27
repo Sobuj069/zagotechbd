@@ -186,10 +186,49 @@
                             Buy Now
                         </button>
 
+                        <button
+                            type="button"
+                            @click="$store.shop.toggleWishlist({{ $product->id }})"
+                            :class="$store.shop.hasWishlist({{ $product->id }}) ? 'bg-[#DC3545] text-white border-[#DC3545]' : 'border-neutral-300 text-neutral-700 hover:border-[#DC3545] hover:text-[#DC3545]'"
+                            class="h-10 px-3.5 rounded border text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                        >
+                            <span>&hearts;</span>
+                            <span x-text="$store.shop.hasWishlist({{ $product->id }}) ? 'Saved' : 'Favorite'">Favorite</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            @click="$store.shop.toggleCompare({{ $product->id }})"
+                            :class="$store.shop.hasCompare({{ $product->id }}) ? 'bg-[#0B2F56] text-white border-[#0B2F56]' : 'border-neutral-300 text-neutral-700 hover:border-[#0E94C4] hover:text-[#0E94C4]'"
+                            class="h-10 px-3.5 rounded border text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                        >
+                            <span>&#8644;</span>
+                            <span x-text="$store.shop.hasCompare({{ $product->id }}) ? 'In Compare' : 'Compare'">Compare</span>
+                        </button>
+
                         <a href="{{ route('pc-builder.index') }}" class="h-10 px-4 rounded border border-[#72BF44] text-[#5EA632] hover:bg-[#72BF44] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
                             <span>Add to PC Build</span>
                         </a>
                     </form>
+                @endif
+
+                @if(! empty($product->colors))
+                    <div class="mt-4" x-data="{ selectedColor: @js($product->colors[0]['name'] ?? '') }">
+                        <p class="text-xs font-bold text-neutral-700 mb-1.5">Available Colors: <span class="text-[#0B2F56]" x-text="selectedColor"></span></p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            @foreach($product->colors as $c)
+                                <button
+                                    type="button"
+                                    @click="selectedColor = @js($c['name'] ?? '')"
+                                    :class="selectedColor === @js($c['name'] ?? '') ? 'ring-2 ring-[#0E94C4] ring-offset-1' : 'opacity-85 hover:opacity-100'"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-neutral-300 bg-white text-[11px] font-semibold text-neutral-800 cursor-pointer transition"
+                                >
+                                    <span class="w-3.5 h-3.5 rounded-full border border-neutral-300 inline-block" style="background: {{ $c['hex'] ?? '#0f172a' }};"></span>
+                                    <span>{{ $c['name'] ?? 'Color' }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
                 @endif
 
                 {{-- Inline Trust Strip --}}

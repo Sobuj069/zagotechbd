@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CompareController;
 use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\DriverController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\ProductBarcodeController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/deploy/{action}', DeployController::class)
@@ -32,6 +34,13 @@ Route::post('/pc-builder/add-to-cart', [PcBuilderController::class, 'addToCart']
 Route::get('/drivers', [DriverController::class, 'index'])->name('drivers.index');
 Route::get('/drivers/{driver:slug}/download', [DriverController::class, 'download'])->name('drivers.download');
 Route::get('/page/{page:slug}', [PageController::class, 'show'])->name('page.show');
+
+Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');
+Route::post('/compare/toggle', [CompareController::class, 'toggle'])->name('compare.toggle');
+Route::delete('/compare', [CompareController::class, 'clear'])->name('compare.clear');
+
+Route::get('/favorites', [WishlistController::class, 'index'])->name('wishlist.index');
+Route::post('/favorites/toggle', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
 
 Route::prefix('cart')->name('cart.')->group(function (): void {
     Route::get('/', [CartController::class, 'index'])->name('index');

@@ -24,12 +24,21 @@
         $freeShippingThreshold = (int) ($siteSettings['free_shipping_threshold'] ?? 50000);
         $navCategories = \App\Models\Category::query()
             ->active()
-            ->with(['products' => fn ($q) => $q->active()->with('brand:id,name,slug')->select('id', 'category_id', 'brand_id')])
+            ->whereNull('parent_id')
+            ->with([
+                'children' => fn ($q) => $q->active()->with(['products' => fn ($pq) => $pq->active()->with('brand:id,name,slug')->select('id', 'category_id', 'brand_id')]),
+                'products' => fn ($q) => $q->active()->with('brand:id,name,slug')->select('id', 'category_id', 'brand_id'),
+            ])
             ->orderBy('sort_order')
             ->get();
+        $initialWishlist = \App\Http\Controllers\WishlistController::ids();
+        $initialCompare = \App\Http\Controllers\CompareController::ids();
+        $showCookieBanner = \App\Models\SiteSetting::bool('show_cookie_banner', true);
     @endphp
     <script>
         window.__INITIAL_CART__ = @json($initialCart);
+        window.__INITIAL_WISHLIST__ = @json($initialWishlist);
+        window.__INITIAL_COMPARE__ = @json($initialCompare);
         window.__FREE_SHIPPING_THRESHOLD__ = {{ $freeShippingThreshold }};
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -240,18 +249,18 @@
                         >{{ $initialCart['count'] }}</span>
                     </a>
 
-                    <a href="{{ route('shop.index', ['sort' => 'featured']) }}" aria-label="Wishlist & Deals" class="relative p-1.5 text-white hover:text-[#72BF44] transition">
+                    <a href="{{ route('wishlist.index') }}" aria-label="My Favorites" title="My Favorites" class="relative p-1.5 text-white hover:text-[#72BF44] transition">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                         </svg>
-                        <span class="absolute -top-0.5 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#DC3545] text-white text-[10px] font-bold flex items-center justify-center leading-none">0</span>
+                        <span x-text="$store.shop.wishlistIds.length" class="absolute -top-0.5 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#DC3545] text-white text-[10px] font-bold flex items-center justify-center leading-none">{{ count($initialWishlist) }}</span>
                     </a>
 
-                    <a href="{{ route('pc-builder.index') }}" aria-label="Compare & Build" class="relative p-1.5 text-white hover:text-[#72BF44] transition">
+                    <a href="{{ route('compare.index') }}" aria-label="Compare Products" title="Compare Products" class="relative p-1.5 text-white hover:text-[#72BF44] transition">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
                         </svg>
-                        <span class="absolute -top-0.5 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#DC3545] text-white text-[10px] font-bold flex items-center justify-center leading-none">0</span>
+                        <span x-text="$store.shop.compareIds.length" class="absolute -top-0.5 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#DC3545] text-white text-[10px] font-bold flex items-center justify-center leading-none">{{ count($initialCompare) }}</span>
                     </a>
 
                     <a href="{{ auth()->check() ? route('customer.account') : route('customer.login') }}" aria-label="{{ auth()->check() ? 'My Account' : 'Sign In' }}" class="inline-flex items-center gap-1.5 p-1.5 text-white hover:text-[#72BF44] transition" title="{{ auth()->check() ? auth()->user()->name : 'Customer Sign In' }}">
@@ -262,9 +271,9 @@
                 </div>
             </div>
 
-            {{-- Tier 3: Horizontal Category Mega-Menu Bar (Desktop Only) --}}
-            <nav aria-label="Primary categories" class="border-t border-neutral-800/90 bg-neutral-950">
-                <div class="max-w-[1380px] mx-auto px-5 h-10 flex items-center gap-5 overflow-x-auto no-scrollbar text-[12px] font-medium">
+            {{-- Tier 3: 3-Level Hover Mega-Menu Bar (Category -> Subcategory -> Brand) --}}
+            <nav aria-label="Primary categories" class="border-t border-neutral-800/90 bg-neutral-950 relative">
+                <div class="max-w-[1380px] mx-auto px-5 h-10 flex items-center gap-5 text-[12px] font-medium">
                     <a href="{{ route('home') }}" aria-label="Home" class="shrink-0 {{ request()->routeIs('home') ? 'text-[#72BF44]' : 'text-neutral-200 hover:text-[#72BF44]' }} transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
@@ -274,15 +283,65 @@
                         All Products
                     </a>
                     @foreach($navCategories as $navCategory)
-                        <a href="{{ route('shop.index', ['category' => $navCategory->slug]) }}" class="whitespace-nowrap {{ request('category') === $navCategory->slug ? 'text-[#72BF44] font-semibold' : 'text-neutral-200 hover:text-[#72BF44]' }} transition">
-                            {{ $navCategory->name }}
-                        </a>
+                        @php
+                            $subCats = $navCategory->children ?? collect();
+                            $navBrands = $navCategory->products->pluck('brand')->filter()->unique('id')->values();
+                            $hasDropdown = $subCats->isNotEmpty() || $navBrands->isNotEmpty();
+                        @endphp
+                        <div class="relative group h-full flex items-center">
+                            <a
+                                href="{{ route('shop.index', ['category' => $navCategory->slug]) }}"
+                                class="whitespace-nowrap inline-flex items-center gap-1 h-full {{ request('category') === $navCategory->slug ? 'text-[#72BF44] font-semibold' : 'text-neutral-200 hover:text-[#72BF44]' }} transition"
+                            >
+                                <span>{{ $navCategory->name }}</span>
+                                @if($hasDropdown)
+                                    <svg class="w-3 h-3 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                                @endif
+                            </a>
+
+                            @if($hasDropdown)
+                                <div class="hidden group-hover:block absolute left-0 top-full pt-0.5 z-50 min-w-[260px]">
+                                    <div class="bg-white text-neutral-900 rounded-b-md border border-slate-200 shadow-2xl p-4 {{ $subCats->isNotEmpty() ? 'min-w-[420px] grid grid-cols-2 gap-4' : 'space-y-1' }}">
+                                        @if($subCats->isNotEmpty())
+                                            @foreach($subCats as $subCat)
+                                                @php $subBrands = $subCat->products->pluck('brand')->filter()->unique('id')->values(); @endphp
+                                                <div>
+                                                    <a href="{{ route('shop.index', ['category' => $subCat->slug]) }}" class="block text-xs font-extrabold text-[#0B2F56] hover:text-[#0E94C4] pb-1 border-b border-slate-200 mb-1.5">
+                                                        {{ $subCat->name }}
+                                                    </a>
+                                                    @forelse($subBrands as $sb)
+                                                        <a href="{{ route('shop.index', ['category' => $subCat->slug, 'brand' => $sb->slug]) }}" class="block py-0.5 text-[11px] text-neutral-600 hover:text-[#0E94C4]">
+                                                            {{ $sb->name }}
+                                                        </a>
+                                                    @empty
+                                                        <a href="{{ route('shop.index', ['category' => $subCat->slug]) }}" class="block py-0.5 text-[11px] text-neutral-500 hover:text-[#0E94C4]">View all &rarr;</a>
+                                                    @endforelse
+                                                </div>
+                                            @endforeach
+                                        @endif
+
+                                        @if($navBrands->isNotEmpty())
+                                            <div class="{{ $subCats->isNotEmpty() ? 'col-span-2 pt-2 border-t border-slate-100' : '' }}">
+                                                <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Brands in {{ $navCategory->name }}</p>
+                                                <div class="flex flex-wrap gap-1.5">
+                                                    @foreach($navBrands as $nb)
+                                                        <a href="{{ route('shop.index', ['category' => $navCategory->slug, 'brand' => $nb->slug]) }}" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-[#0E94C4] hover:text-white text-[11px] font-semibold text-slate-700 transition">
+                                                            {{ $nb->name }}
+                                                        </a>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
                     @endforeach
                     <a href="{{ route('pc-builder.index') }}" class="whitespace-nowrap {{ request()->routeIs('pc-builder.*') ? 'text-[#FFD700] font-semibold' : 'text-neutral-200 hover:text-[#FFD700]' }} transition">
                         PC Builder
                     </a>
-                    <a href="{{ route('shop.index', ['sort' => 'featured']) }}" class="whitespace-nowrap text-neutral-200 hover:text-[#72BF44] transition">
-                        Featured Deals
+                    <a href="{{ route('compare.index') }}" class="whitespace-nowrap {{ request()->routeIs('compare.*') ? 'text-[#72BF44] font-semibold' : 'text-neutral-200 hover:text-[#72BF44]' }} transition">
+                        Compare
                     </a>
                     <a href="{{ route('order.track') }}" class="whitespace-nowrap {{ request()->routeIs('order.track') ? 'text-[#72BF44] font-semibold' : 'text-neutral-200 hover:text-[#72BF44]' }} transition">
                         Track Order
@@ -375,6 +434,18 @@
                             <a href="{{ route('shop.index', ['category' => $drawerCategory->slug]) }}" class="block py-1 text-[#72BF44] font-semibold">
                                 All {{ $drawerCategory->name }}
                             </a>
+                            @foreach($drawerCategory->children as $drawerSub)
+                                <div class="pt-1">
+                                    <a href="{{ route('shop.index', ['category' => $drawerSub->slug]) }}" class="block py-1 text-sky-300 font-semibold hover:text-white">
+                                        {{ $drawerSub->name }}
+                                    </a>
+                                    @foreach($drawerSub->products->pluck('brand')->filter()->unique('id')->values() as $subBrand)
+                                        <a href="{{ route('shop.index', ['category' => $drawerSub->slug, 'brand' => $subBrand->slug]) }}" class="block py-0.5 pl-3 text-[11px] text-neutral-400 hover:text-white">
+                                            {{ $subBrand->name }}
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @endforeach
                             @foreach($catBrands as $catBrand)
                                 <a href="{{ route('shop.index', ['category' => $drawerCategory->slug, 'brand' => $catBrand->slug]) }}" class="block py-1 text-neutral-300 hover:text-white">
                                     {{ $catBrand->name }} {{ $drawerCategory->name }}
@@ -801,5 +872,31 @@
             <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0012.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.264 8.264 0 01-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 2.2 0 4.27.86 5.82 2.42a8.183 8.183 0 012.41 5.83c.02 4.54-3.68 8.23-8.22 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28z"/>
         </svg>
     </a>
+    @if($showCookieBanner)
+        <div
+            x-data="{
+                show: false,
+                init() {
+                    try { this.show = !localStorage.getItem('zago_cookie_consent'); } catch (e) { this.show = true; }
+                },
+                accept(val) {
+                    try { localStorage.setItem('zago_cookie_consent', val); } catch (e) {}
+                    this.show = false;
+                }
+            }"
+            x-show="show"
+            x-cloak
+            x-transition
+            class="no-print fixed bottom-16 md:bottom-4 left-3 right-3 md:right-auto md:max-w-md z-40 rounded-lg bg-[#0B2F56] border border-sky-400/40 text-white p-4 shadow-2xl flex flex-col gap-3 text-xs"
+        >
+            <p class="leading-relaxed text-sky-100">
+                We use cookies to keep your cart, favorites, and compare list saved for a smoother shopping experience.
+            </p>
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" @click="accept('essential')" class="px-3 py-1.5 rounded border border-sky-300/50 text-sky-100 hover:bg-white/10 font-bold cursor-pointer">Essential Only</button>
+                <button type="button" @click="accept('all')" class="px-4 py-1.5 rounded bg-[#0E94C4] hover:bg-[#0A78A0] text-white font-bold cursor-pointer">Accept All Cookies</button>
+            </div>
+        </div>
+    @endif
 </body>
 </html>

@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Storage;
     'short_description',
     'description',
     'specs',
+    'colors',
     'price',
     'compare_price',
     'stock',
@@ -47,6 +48,7 @@ class Product extends Model
     {
         return [
             'specs' => 'array',
+            'colors' => 'array',
             'gallery' => 'array',
             'price' => 'decimal:2',
             'compare_price' => 'decimal:2',

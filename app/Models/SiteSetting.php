@@ -56,6 +56,7 @@ class SiteSetting extends Model
             'pathao_default_city_id' => '1',
             'pathao_default_zone_id' => '1',
             'show_usp_strip' => '1',
+            'show_cookie_banner' => '1',
             'show_top_categories' => '1',
             'show_collections' => '1',
             'show_top_brands' => '1',
@@ -63,6 +64,12 @@ class SiteSetting extends Model
             'section_categories_title' => 'Top Categories',
             'section_collections_title' => 'Collections',
             'section_brands_title' => 'Top Brands',
+            'home_sections' => json_encode([
+                ['title' => 'Best Selling', 'type' => 'best_selling', 'category_slug' => '', 'limit' => 6, 'is_active' => true],
+                ['title' => 'Discounted Deals', 'type' => 'discounted', 'category_slug' => '', 'limit' => 6, 'is_active' => true],
+                ['title' => 'Suggested Items', 'type' => 'featured', 'category_slug' => '', 'limit' => 6, 'is_active' => true],
+                ['title' => 'Customer Favorites', 'type' => 'top_rated', 'category_slug' => '', 'limit' => 6, 'is_active' => true],
+            ]),
             'seo_heading' => 'Zagotechbd — Trusted Computer & Tech Shop in Bangladesh',
             'seo_description' => "Zagotechbd is Bangladesh's premier destination for authentic laptops, custom desktop PCs, gaming components, 4K monitors, flagship smartphones, audio gear, and office electronics. With 0% EMI facilities, official brand warranties, expert PC building support, and nationwide cash-on-delivery across 64 districts, we deliver unmatched value and technical service.",
             'usp_items' => json_encode([
@@ -122,6 +129,21 @@ class SiteSetting extends Model
 
         if (! is_array($decoded) || $decoded === []) {
             $decoded = json_decode((string) static::defaults()['usp_items'], true);
+        }
+
+        return is_array($decoded) ? array_values($decoded) : [];
+    }
+
+    /**
+     * @return array<int, array{title: string, type: string, category_slug?: string, limit?: int, is_active?: bool}>
+     */
+    public static function homeSections(): array
+    {
+        $raw = static::getValue('home_sections');
+        $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
+
+        if (! is_array($decoded)) {
+            $decoded = json_decode((string) static::defaults()['home_sections'], true);
         }
 
         return is_array($decoded) ? array_values($decoded) : [];

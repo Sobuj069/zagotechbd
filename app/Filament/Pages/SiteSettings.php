@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\Category;
 use App\Models\SiteSetting;
 use BackedEnum;
 use Filament\Forms\Components\ColorPicker;
@@ -45,11 +46,13 @@ class SiteSettings extends Page implements HasSchemas
     {
         $settings = SiteSetting::allCached();
         $settings['show_usp_strip'] = SiteSetting::bool('show_usp_strip');
+        $settings['show_cookie_banner'] = SiteSetting::bool('show_cookie_banner');
         $settings['show_top_categories'] = SiteSetting::bool('show_top_categories');
         $settings['show_collections'] = SiteSetting::bool('show_collections');
         $settings['show_top_brands'] = SiteSetting::bool('show_top_brands');
         $settings['show_showrooms'] = SiteSetting::bool('show_showrooms');
         $settings['usp_items'] = SiteSetting::uspItems();
+        $settings['home_sections'] = SiteSetting::homeSections();
 
         $this->form->fill($settings);
     }
@@ -133,6 +136,7 @@ class SiteSettings extends Page implements HasSchemas
                     ->columnSpanFull()
                     ->schema([
                         Toggle::make('show_usp_strip')->label('Show USP / Trust Strip'),
+                        Toggle::make('show_cookie_banner')->label('Show Cookie Consent Banner'),
                         Toggle::make('show_top_categories')->label('Show Top Categories'),
                         Toggle::make('show_collections')->label('Show Collections Grid'),
                         Toggle::make('show_top_brands')->label('Show Top Brands Strip'),
@@ -140,6 +144,52 @@ class SiteSettings extends Page implements HasSchemas
                         TextInput::make('section_categories_title')->label('Categories Section Title')->required(),
                         TextInput::make('section_collections_title')->label('Collections Section Title')->required(),
                         TextInput::make('section_brands_title')->label('Brands Section Title')->required(),
+                    ]),
+
+                Section::make('Homepage Dynamic Rows (Add / Reorder / Delete Anytime)')
+                    ->description('Add unlimited custom rows like Best Selling, Discounted Deals, Suggested Items, Customer Favorites, or specific Categories.')
+                    ->columnSpanFull()
+                    ->schema([
+                        Repeater::make('home_sections')
+                            ->label('')
+                            ->columns(4)
+                            ->addActionLabel('+ Add Homepage Row')
+                            ->reorderable()
+                            ->schema([
+                                TextInput::make('title')
+                                    ->label('Row Title')
+                                    ->required()
+                                    ->placeholder('e.g. Best Selling'),
+                                Select::make('type')
+                                    ->label('Product Source')
+                                    ->options([
+                                        'best_selling' => 'Best Selling',
+                                        'discounted' => 'Discounted Items',
+                                        'featured' => 'Suggested / Featured',
+                                        'top_rated' => 'Customer Favorites (Top Rated)',
+                                        'latest' => 'New Arrivals (Latest)',
+                                        'category' => 'Specific Category',
+                                    ])
+                                    ->default('featured')
+                                    ->required(),
+                                Select::make('category_slug')
+                                    ->label('Category (if Category source)')
+                                    ->options(fn (): array => Category::query()->orderBy('name')->pluck('name', 'slug')->all())
+                                    ->searchable()
+                                    ->placeholder('All categories'),
+                                TextInput::make('limit')
+                                    ->label('Max Products')
+                                    ->numeric()
+                                    ->default(6)
+                                    ->minValue(2)
+                                    ->maxValue(24)
+                                    ->required(),
+                                Toggle::make('is_active')
+                                    ->label('Visible')
+                                    ->default(true)
+                                    ->columnSpanFull(),
+                            ])
+                            ->columnSpanFull(),
                     ]),
 
                 Section::make('USP / Trust Strip Items')

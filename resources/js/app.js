@@ -18,6 +18,60 @@ Alpine.store('shop', {
         total: 0,
         items: [],
     },
+    wishlistIds: window.__INITIAL_WISHLIST__ || [],
+    compareIds: window.__INITIAL_COMPARE__ || [],
+
+    hasWishlist(id) {
+        return this.wishlistIds.includes(Number(id));
+    },
+
+    hasCompare(id) {
+        return this.compareIds.includes(Number(id));
+    },
+
+    async toggleWishlist(productId) {
+        try {
+            const res = await fetch('/favorites/toggle', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ product_id: productId }),
+            });
+            const data = await res.json();
+            if (Array.isArray(data.ids)) {
+                this.wishlistIds = data.ids.map(Number);
+            }
+            if (data.message) {
+                this.showToast(data.message);
+            }
+        } catch (e) {}
+    },
+
+    async toggleCompare(productId) {
+        try {
+            const res = await fetch('/compare/toggle', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ product_id: productId }),
+            });
+            const data = await res.json();
+            if (Array.isArray(data.ids)) {
+                this.compareIds = data.ids.map(Number);
+            }
+            if (data.message) {
+                this.showToast(data.message);
+            }
+        } catch (e) {}
+    },
 
     openMenu() {
         this.cartOpen = false;

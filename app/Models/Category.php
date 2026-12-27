@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'slug', 'description', 'image', 'is_active', 'sort_order', 'meta_title', 'meta_description', 'meta_keywords'])]
+#[Fillable(['parent_id', 'name', 'slug', 'description', 'image', 'is_active', 'sort_order', 'meta_title', 'meta_description', 'meta_keywords'])]
 class Category extends Model
 {
     /** @use HasFactory<CategoryFactory> */
@@ -27,9 +28,24 @@ class Category extends Model
         ];
     }
 
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('sort_order');
+    }
+
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
+    }
+
+    public function scopeRoots(Builder $query): Builder
+    {
+        return $query->whereNull('parent_id');
     }
 
     public function scopeActive(Builder $query): Builder

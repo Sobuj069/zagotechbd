@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -121,6 +123,27 @@ class ProductForm
                             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
                             ->maxSize(10240)
                             ->fetchFileInformation(false)
+                            ->columnSpanFull(),
+                    ]),
+                Section::make('Product Colors (with Color Picker)')
+                    ->description('Add available colors for this product. Swatches show automatically on product cards & product page.')
+                    ->columnSpanFull()
+                    ->schema([
+                        Repeater::make('colors')
+                            ->label('')
+                            ->columns(2)
+                            ->addActionLabel('Add Color')
+                            ->reorderable()
+                            ->schema([
+                                TextInput::make('name')
+                                    ->label('Color Name')
+                                    ->required()
+                                    ->placeholder('e.g. Midnight Black'),
+                                ColorPicker::make('hex')
+                                    ->label('Color Swatch')
+                                    ->required()
+                                    ->default('#0f172a'),
+                            ])
                             ->columnSpanFull(),
                     ]),
                 Section::make('Tech Specifications')
