@@ -887,14 +887,16 @@
             x-show="show"
             x-cloak
             x-transition
-            class="no-print fixed bottom-16 md:bottom-4 left-3 right-3 md:right-auto md:max-w-md z-40 rounded-lg bg-[#0B2F56] border border-sky-400/40 text-white p-4 shadow-2xl flex flex-col gap-3 text-xs"
+            class="no-print fixed bottom-16 md:bottom-4 inset-x-3 z-40 flex justify-center pointer-events-none"
         >
-            <p class="leading-relaxed text-sky-100">
-                We use cookies to keep your cart, favorites, and compare list saved for a smoother shopping experience.
-            </p>
-            <div class="flex items-center justify-end gap-2">
-                <button type="button" @click="accept('essential')" class="px-3 py-1.5 rounded border border-sky-300/50 text-sky-100 hover:bg-white/10 font-bold cursor-pointer">Essential Only</button>
-                <button type="button" @click="accept('all')" class="px-4 py-1.5 rounded bg-[#0E94C4] hover:bg-[#0A78A0] text-white font-bold cursor-pointer">Accept All Cookies</button>
+            <div class="pointer-events-auto w-full max-w-2xl rounded-lg bg-black border border-white/20 text-white px-4 py-3.5 sm:px-5 shadow-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
+                <p class="leading-relaxed text-neutral-200">
+                    We use cookies to keep your cart, favorites, and compare list saved for a smoother shopping experience.
+                </p>
+                <div class="flex items-center justify-end gap-2 shrink-0">
+                    <button type="button" @click="accept('essential')" class="px-3 py-1.5 rounded border border-white/40 text-white hover:bg-white/15 font-bold transition cursor-pointer whitespace-nowrap">Essential Only</button>
+                    <button type="button" @click="accept('all')" class="px-4 py-1.5 rounded bg-white text-black hover:bg-neutral-200 font-bold transition cursor-pointer whitespace-nowrap">Accept All Cookies</button>
+                </div>
             </div>
         </div>
     @endif
