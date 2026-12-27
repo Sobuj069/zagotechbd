@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\Products\Tables;
 
+use App\Filament\Resources\Products\ProductResource;
+use App\Models\Category;
+use App\Models\HomeSection;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -9,7 +12,11 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
@@ -18,6 +25,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ProductsTable
 {
@@ -68,6 +77,13 @@ class ProductsTable
                         $state <= 5 => 'warning',
                         default => 'success',
                     }),
+                TextColumn::make('homeSections.title')
+                    ->label('Sections')
+                    ->badge()
+                    ->color('primary')
+                    ->placeholder('—')
+                    ->wrap()
+                    ->toggleable(),
                 IconColumn::make('is_featured')
                     ->label('Featured')
                     ->boolean(),
@@ -92,6 +108,36 @@ class ProductsTable
             ->recordActionsColumnLabel('Actions')
             ->recordActions([
                 ActionGroup::make([
+                    Action::make('assign_sections')
+                        ->label('Set Page Sections')
+                        ->icon('heroicon-o-squares-2x2')
+                        ->color('primary')
+                        ->visible(fn (): bool => Schema::hasTable('home_sections'))
+                        ->fillForm(fn ($record): array => [
+                            'section_ids' => $record->homeSections()->pluck('home_sections.id')->all(),
+                        ])
+                        ->schema([
+                            Select::make('section_ids')
+                                ->label('Show this product in sections')
+                                ->multiple()
+                                ->preload()
+                                ->searchable()
+                                ->options(fn (): array => HomeSection::query()->ordered()->pluck('title', 'id')->all())
+                                ->helperText('Selected sections show this product pinned at the front.'),
+                        ])
+                        ->action(function ($record, array $data): void {
+                            $ids = array_values(array_map('intval', $data['section_ids'] ?? []));
+                            $sync = [];
+                            foreach ($ids as $idx => $id) {
+                                $sync[$id] = ['sort_order' => $idx];
+                            }
+                            $record->homeSections()->sync($sync);
+
+                            Notification::make()
+                                ->title('Sections updated for '.$record->name)
+                                ->success()
+                                ->send();
+                        }),
                     Action::make('view_storefront')
                         ->label('View on Site')
                         ->icon('heroicon-o-arrow-top-right-on-square')
@@ -113,7 +159,189 @@ class ProductsTable
                     ->button(),
             ])
             ->toolbarActions([
+                Action::make('manage_sections')
+                    ->label('Page Sections (Add / Reorder)')
+                    ->icon('heroicon-o-squares-2x2')
+                    ->color('primary')
+                    ->slideOver()
+                    ->modalWidth('4xl')
+                    ->modalHeading('Manage & Reorder Homepage Sections')
+                    ->modalDescription('Drag and drop rows to choose which section appears first and which comes after on the homepage. Existing product assignments stay intact when reordering or renaming.')
+                    ->visible(fn (): bool => Schema::hasTable('home_sections'))
+                    ->fillForm(fn (): array => [
+                        'sections' => HomeSection::query()
+                            ->ordered()
+                            ->get()
+                            ->map(fn (HomeSection $section): array => [
+                                'id' => $section->id,
+                                'title' => $section->title,
+                                'type' => $section->type,
+                                'category_slug' => $section->category_slug,
+                                'limit' => $section->limit,
+                                'is_active' => $section->is_active,
+                            ])
+                            ->all(),
+                    ])
+                    ->schema([
+                        Repeater::make('sections')
+                            ->label('')
+                            ->reorderable()
+                            ->addActionLabel('+ Add New Section')
+                            ->itemLabel(fn (array $state): ?string => filled($state['title'] ?? null)
+                                ? $state['title'].(($state['is_active'] ?? true) ? '' : ' (Hidden)')
+                                : 'New Section')
+                            ->columns(4)
+                            ->schema([
+                                Hidden::make('id'),
+                                TextInput::make('title')
+                                    ->label('Section Title')
+                                    ->required()
+                                    ->maxLength(120)
+                                    ->placeholder('e.g. Best Selling, Eid Special'),
+                                Select::make('type')
+                                    ->label('Product Source')
+                                    ->options(HomeSection::typeOptions())
+                                    ->default('manual')
+                                    ->required(),
+                                Select::make('category_slug')
+                                    ->label('Category (optional)')
+                                    ->options(fn (): array => Category::query()->orderBy('name')->pluck('name', 'slug')->all())
+                                    ->searchable()
+                                    ->placeholder('All categories'),
+                                TextInput::make('limit')
+                                    ->label('Max Products')
+                                    ->numeric()
+                                    ->default(6)
+                                    ->minValue(1)
+                                    ->maxValue(24)
+                                    ->required(),
+                                Toggle::make('is_active')
+                                    ->label('Visible on Homepage')
+                                    ->default(true)
+                                    ->columnSpanFull(),
+                            ]),
+                    ])
+                    ->action(function (array $data, $livewire): void {
+                        $rows = array_values($data['sections'] ?? []);
+                        $keptIds = [];
+
+                        DB::transaction(function () use ($rows, &$keptIds): void {
+                            foreach ($rows as $index => $row) {
+                                $title = trim((string) ($row['title'] ?? ''));
+                                if ($title === '') {
+                                    continue;
+                                }
+
+                                $sectionId = isset($row['id']) && is_numeric($row['id']) ? (int) $row['id'] : null;
+                                $existing = $sectionId ? HomeSection::query()->find($sectionId) : null;
+                                $payload = [
+                                    'title' => $title,
+                                    'type' => array_key_exists((string) ($row['type'] ?? ''), HomeSection::typeOptions())
+                                        ? (string) $row['type']
+                                        : 'manual',
+                                    'category_slug' => ($row['category_slug'] ?? '') !== '' ? (string) $row['category_slug'] : null,
+                                    'limit' => max(1, min(24, (int) ($row['limit'] ?? 6))),
+                                    'sort_order' => $index,
+                                    'is_active' => (bool) ($row['is_active'] ?? true),
+                                ];
+
+                                if ($existing) {
+                                    if ($existing->title !== $title) {
+                                        $payload['slug'] = HomeSection::makeUniqueSlug($title, $existing->id);
+                                    }
+                                    $existing->update($payload);
+                                    $keptIds[] = $existing->id;
+                                } else {
+                                    $payload['slug'] = HomeSection::makeUniqueSlug($title);
+                                    $created = HomeSection::query()->create($payload);
+                                    $keptIds[] = $created->id;
+                                }
+                            }
+
+                            if ($keptIds !== []) {
+                                HomeSection::query()->whereNotIn('id', $keptIds)->delete();
+                            } else {
+                                HomeSection::query()->delete();
+                            }
+                        });
+
+                        Notification::make()
+                            ->title('Homepage sections saved & reordered')
+                            ->body(count($keptIds).' section(s) synced with the live storefront.')
+                            ->success()
+                            ->send();
+
+                        if (method_exists($livewire, 'redirect')) {
+                            $referer = request()->header('Referer');
+                            $target = ($referer && ! str_contains($referer, 'livewire'))
+                                ? $referer
+                                : ProductResource::getUrl('index');
+                            $livewire->redirect($target);
+                        }
+                    }),
                 BulkActionGroup::make([
+                    BulkAction::make('bulk_assign_sections')
+                        ->label('Assign to Section(s)')
+                        ->icon('heroicon-o-plus-circle')
+                        ->color('primary')
+                        ->visible(fn (): bool => Schema::hasTable('home_sections'))
+                        ->schema([
+                            Select::make('section_ids')
+                                ->label('Select Page Section(s)')
+                                ->multiple()
+                                ->required()
+                                ->preload()
+                                ->searchable()
+                                ->options(fn (): array => HomeSection::query()->ordered()->pluck('title', 'id')->all()),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            $sectionIds = array_values(array_map('intval', $data['section_ids'] ?? []));
+                            $productIds = $records->pluck('id')->all();
+
+                            foreach ($sectionIds as $sectionId) {
+                                $section = HomeSection::query()->find($sectionId);
+                                if (! $section) {
+                                    continue;
+                                }
+                                $section->products()->syncWithoutDetaching($productIds);
+                            }
+
+                            Notification::make()
+                                ->title($records->count().' product(s) assigned to '.count($sectionIds).' section(s)')
+                                ->success()
+                                ->send();
+                        }),
+                    BulkAction::make('bulk_remove_sections')
+                        ->label('Remove from Section(s)')
+                        ->icon('heroicon-o-minus-circle')
+                        ->color('warning')
+                        ->visible(fn (): bool => Schema::hasTable('home_sections'))
+                        ->schema([
+                            Select::make('section_ids')
+                                ->label('Select Page Section(s) to Remove From')
+                                ->multiple()
+                                ->required()
+                                ->preload()
+                                ->searchable()
+                                ->options(fn (): array => HomeSection::query()->ordered()->pluck('title', 'id')->all()),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            $sectionIds = array_values(array_map('intval', $data['section_ids'] ?? []));
+                            $productIds = $records->pluck('id')->all();
+
+                            foreach ($sectionIds as $sectionId) {
+                                $section = HomeSection::query()->find($sectionId);
+                                if (! $section) {
+                                    continue;
+                                }
+                                $section->products()->detach($productIds);
+                            }
+
+                            Notification::make()
+                                ->title($records->count().' product(s) removed from selected section(s)')
+                                ->success()
+                                ->send();
+                        }),
                     BulkAction::make('bulk_print_barcodes')
                         ->label('Print Barcodes')
                         ->icon('heroicon-o-qr-code')

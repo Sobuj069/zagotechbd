@@ -146,8 +146,10 @@ class SiteSettings extends Page implements HasSchemas
                         TextInput::make('section_brands_title')->label('Brands Section Title')->required(),
                     ]),
 
-                Section::make('Homepage Dynamic Rows (Add / Reorder / Delete Anytime)')
-                    ->description('Add unlimited custom rows like Best Selling, Discounted Deals, Suggested Items, Customer Favorites, or specific Categories.')
+                Section::make('Homepage Dynamic Rows (Now Managed in Products)')
+                    ->description('Create, reorder, delete, and assign specific products to any homepage section directly from Catalog → Products → "Page Sections (Add / Reorder)". Rows here stay as a fallback only.')
+                    ->collapsible()
+                    ->collapsed()
                     ->columnSpanFull()
                     ->schema([
                         Repeater::make('home_sections')

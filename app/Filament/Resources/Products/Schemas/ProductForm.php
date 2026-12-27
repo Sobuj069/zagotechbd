@@ -87,6 +87,14 @@ class ProductForm
                         Toggle::make('is_active')
                             ->label('Published')
                             ->default(true),
+                        Select::make('homeSections')
+                            ->label('Homepage Sections')
+                            ->relationship('homeSections', 'title', fn ($query) => $query->orderBy('sort_order')->orderBy('id'))
+                            ->multiple()
+                            ->preload()
+                            ->searchable()
+                            ->helperText('Choose which homepage section rows this product appears in (pinned first).')
+                            ->columnSpanFull(),
                     ]),
                 Section::make('Product Images (Main + Multiple Gallery)')
                     ->description('Upload one main thumbnail and as many extra gallery photos as needed (drag to reorder, max 10).')

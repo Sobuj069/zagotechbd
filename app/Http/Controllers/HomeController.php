@@ -6,6 +6,7 @@ use App\Models\Banner;
 use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\HomeSection;
 use App\Models\Product;
 use App\Models\SiteSetting;
 use Illuminate\Support\Collection;
@@ -70,6 +71,31 @@ class HomeController extends Controller
      */
     private function resolveDynamicRows(): array
     {
+        if (Schema::hasTable('home_sections')) {
+            $sections = HomeSection::query()
+                ->active()
+                ->ordered()
+                ->with(['products' => fn ($query) => $query->active()->with(['category', 'brand'])])
+                ->get();
+
+            if ($sections->isNotEmpty()) {
+                $rows = [];
+                foreach ($sections as $section) {
+                    $products = $section->resolveProducts();
+                    if ($products->isNotEmpty()) {
+                        $rows[] = [
+                            'title' => $section->title,
+                            'type' => $section->type,
+                            'url' => $section->viewAllUrl(),
+                            'products' => $products,
+                        ];
+                    }
+                }
+
+                return $rows;
+            }
+        }
+
         $configs = SiteSetting::homeSections();
         $rows = [];
 

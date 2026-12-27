@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Http\Controllers\CompareController;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\HomeSection;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\SiteSetting;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -183,20 +186,101 @@ class StorefrontEnhancementsTest extends TestCase
             'line_total' => 150000,
         ]);
 
-        SiteSetting::setMany([
-            'home_sections' => json_encode([
-                ['title' => 'Best Selling', 'type' => 'best_selling', 'limit' => 6, 'is_active' => true],
-                ['title' => 'Flash Discounts', 'type' => 'discounted', 'limit' => 6, 'is_active' => true],
-                ['title' => 'Hidden Row', 'type' => 'latest', 'limit' => 6, 'is_active' => false],
-            ]),
+        HomeSection::query()->delete();
+        HomeSection::query()->create([
+            'title' => 'Best Selling',
+            'slug' => 'best-selling',
+            'type' => 'best_selling',
+            'limit' => 6,
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+        HomeSection::query()->create([
+            'title' => 'Flash Discounts',
+            'slug' => 'flash-discounts',
+            'type' => 'discounted',
+            'limit' => 6,
+            'sort_order' => 0,
+            'is_active' => true,
+        ]);
+        HomeSection::query()->create([
+            'title' => 'Hidden Row',
+            'slug' => 'hidden-row',
+            'type' => 'latest',
+            'limit' => 6,
+            'sort_order' => 2,
+            'is_active' => false,
         ]);
 
         $response = $this->get(route('home'))->assertOk();
-        $response->assertSee('Best Selling');
+        $response->assertSeeInOrder(['Flash Discounts', 'Best Selling']);
         $response->assertSee('Top Seller SSD');
-        $response->assertSee('Flash Discounts');
         $response->assertSee('Discounted Monitor');
         $response->assertDontSee('Hidden Row');
+    }
+
+    public function test_manual_section_assignment_and_reordering_on_homepage(): void
+    {
+        $first = $this->createProduct(['name' => 'Alpha Mechanical Keyboard', 'slug' => 'alpha-keyboard']);
+        $second = $this->createProduct(['name' => 'Beta Ultrawide Monitor', 'slug' => 'beta-monitor']);
+        $unassigned = $this->createProduct(['name' => 'Gamma Unassigned Cable', 'slug' => 'gamma-cable']);
+
+        HomeSection::query()->delete();
+
+        $sectionA = HomeSection::query()->create([
+            'title' => 'Eid Special Picks',
+            'slug' => 'eid-special-picks',
+            'type' => 'manual',
+            'limit' => 6,
+            'sort_order' => 0,
+            'is_active' => true,
+        ]);
+        $sectionA->products()->attach([
+            $first->id => ['sort_order' => 0],
+        ]);
+
+        $sectionB = HomeSection::query()->create([
+            'title' => 'Staff Recommendations',
+            'slug' => 'staff-recommendations',
+            'type' => 'manual',
+            'limit' => 6,
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+        $sectionB->products()->attach([
+            $second->id => ['sort_order' => 0],
+        ]);
+
+        // Initial order: Eid Special Picks -> Staff Recommendations
+        $response = $this->get(route('home'))->assertOk();
+        $response->assertSeeInOrder(['Eid Special Picks', 'Staff Recommendations']);
+        $this->assertTrue($sectionA->resolveProducts()->pluck('id')->contains($first->id));
+        $this->assertFalse($sectionA->resolveProducts()->pluck('id')->contains($unassigned->id));
+
+        // Reorder: Staff Recommendations first, Eid Special Picks second
+        $sectionB->update(['sort_order' => 0]);
+        $sectionA->update(['sort_order' => 1]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSeeInOrder(['Staff Recommendations', 'Eid Special Picks']);
+
+        // Confirm ListProducts tabs include both dynamic sections
+        $listPage = app(ListProducts::class);
+        $tabs = $listPage->getTabs();
+        $this->assertArrayHasKey('all', $tabs);
+        $this->assertArrayHasKey('section_'.$sectionB->id, $tabs);
+        $this->assertArrayHasKey('section_'.$sectionA->id, $tabs);
+        $this->assertSame(['all', 'section_'.$sectionB->id, 'section_'.$sectionA->id], array_keys($tabs));
+
+        // Verify /admin/products renders the Page Sections button and section tabs with no errors
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin)
+            ->get('/admin/products')
+            ->assertOk()
+            ->assertSee('Page Sections (Add / Reorder)')
+            ->assertSee('Eid Special Picks')
+            ->assertSee('Staff Recommendations');
     }
 
     public function test_product_colors_and_cookie_banner_toggle(): void
