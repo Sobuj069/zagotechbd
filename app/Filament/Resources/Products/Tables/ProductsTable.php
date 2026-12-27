@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\Products\Tables;
 
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
@@ -87,14 +89,28 @@ class ProductsTable
                 TernaryFilter::make('is_active')
                     ->label('Active'),
             ])
+            ->recordActionsColumnLabel('Actions')
             ->recordActions([
-                Action::make('print_barcode')
-                    ->label('Barcode')
-                    ->icon('heroicon-o-qr-code')
-                    ->color('info')
-                    ->url(fn ($record): string => route('admin.products.barcodes', ['ids' => $record->id, 'copies' => 1]))
-                    ->openUrlInNewTab(),
-                EditAction::make(),
+                ActionGroup::make([
+                    Action::make('view_storefront')
+                        ->label('View on Site')
+                        ->icon('heroicon-o-arrow-top-right-on-square')
+                        ->color('gray')
+                        ->url(fn ($record): string => route('product.show', $record))
+                        ->openUrlInNewTab(),
+                    Action::make('print_barcode')
+                        ->label('Print Barcode')
+                        ->icon('heroicon-o-qr-code')
+                        ->color('info')
+                        ->url(fn ($record): string => route('admin.products.barcodes', ['ids' => $record->id, 'copies' => 1]))
+                        ->openUrlInNewTab(),
+                    EditAction::make(),
+                    DeleteAction::make(),
+                ])
+                    ->label('Actions')
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->color('primary')
+                    ->button(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

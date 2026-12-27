@@ -8,8 +8,10 @@ use App\Enums\PaymentStatus;
 use App\Services\BlocklistService;
 use App\Services\CourierManager;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -78,70 +80,78 @@ class OrdersTable
                         'pathao' => 'Pathao',
                     ]),
             ])
+            ->recordActionsColumnLabel('Actions')
             ->recordActions([
-                Action::make('send_steadfast')
-                    ->label('Steadfast')
-                    ->icon('heroicon-o-truck')
-                    ->color('success')
-                    ->visible(fn ($record): bool => empty($record->courier_consignment_id)
-                        && app(CourierManager::class)->steadfast->isEnabled())
-                    ->action(function ($record): void {
-                        $result = app(CourierManager::class)->send($record, 'steadfast');
-                        Notification::make()
-                            ->title($result['success'] ? "Sent {$record->order_number} to Steadfast" : 'Steadfast Dispatch Failed')
-                            ->body($result['success'] ? 'Consignment: '.($result['consignment_id'] ?? '') : $result['message'])
-                            ->{$result['success'] ? 'success' : 'danger'}()
-                            ->send();
-                    }),
-                Action::make('send_pathao')
-                    ->label('Pathao')
-                    ->icon('heroicon-o-paper-airplane')
-                    ->color('info')
-                    ->visible(fn ($record): bool => empty($record->courier_consignment_id)
-                        && app(CourierManager::class)->pathao->isEnabled())
-                    ->action(function ($record): void {
-                        $result = app(CourierManager::class)->send($record, 'pathao');
-                        Notification::make()
-                            ->title($result['success'] ? "Sent {$record->order_number} to Pathao" : 'Pathao Dispatch Failed')
-                            ->body($result['success'] ? 'Consignment: '.($result['consignment_id'] ?? '') : $result['message'])
-                            ->{$result['success'] ? 'success' : 'danger'}()
-                            ->send();
-                    }),
-                Action::make('sync_courier')
-                    ->label('Sync')
-                    ->icon('heroicon-o-arrow-path')
-                    ->color('warning')
-                    ->visible(fn ($record): bool => ! empty($record->courier_consignment_id))
-                    ->action(function ($record): void {
-                        $result = app(CourierManager::class)->syncStatus($record);
-                        Notification::make()
-                            ->title($result['success'] ? 'Courier Status Synced' : 'Sync Failed')
-                            ->body($result['message'] ?? '')
-                            ->{$result['success'] ? 'success' : 'danger'}()
-                            ->send();
-                    }),
-                Action::make('print_label')
-                    ->label('Label')
-                    ->icon('heroicon-o-printer')
-                    ->color('gray')
-                    ->url(fn ($record): string => route('admin.orders.labels', ['ids' => $record->id]))
-                    ->openUrlInNewTab(),
-                Action::make('print_invoice')
-                    ->label('Invoice')
-                    ->icon('heroicon-o-document-text')
-                    ->color('info')
-                    ->url(fn ($record): string => route('admin.orders.invoices', ['ids' => $record->id, 'paper' => 'a4']))
-                    ->openUrlInNewTab(),
-                EditAction::make(),
-                Action::make('block_phone')
-                    ->label('Block')
-                    ->icon('heroicon-o-no-symbol')
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->action(function ($record): void {
-                        app(BlocklistService::class)->block('phone', (string) $record->customer_phone, "Blocked from order {$record->order_number}");
-                        Notification::make()->title("Blocked {$record->customer_phone}")->danger()->send();
-                    }),
+                ActionGroup::make([
+                    Action::make('send_steadfast')
+                        ->label('Send to Steadfast')
+                        ->icon('heroicon-o-truck')
+                        ->color('success')
+                        ->visible(fn ($record): bool => empty($record->courier_consignment_id)
+                            && app(CourierManager::class)->steadfast->isEnabled())
+                        ->action(function ($record): void {
+                            $result = app(CourierManager::class)->send($record, 'steadfast');
+                            Notification::make()
+                                ->title($result['success'] ? "Sent {$record->order_number} to Steadfast" : 'Steadfast Dispatch Failed')
+                                ->body($result['success'] ? 'Consignment: '.($result['consignment_id'] ?? '') : $result['message'])
+                                ->{$result['success'] ? 'success' : 'danger'}()
+                                ->send();
+                        }),
+                    Action::make('send_pathao')
+                        ->label('Send to Pathao')
+                        ->icon('heroicon-o-paper-airplane')
+                        ->color('info')
+                        ->visible(fn ($record): bool => empty($record->courier_consignment_id)
+                            && app(CourierManager::class)->pathao->isEnabled())
+                        ->action(function ($record): void {
+                            $result = app(CourierManager::class)->send($record, 'pathao');
+                            Notification::make()
+                                ->title($result['success'] ? "Sent {$record->order_number} to Pathao" : 'Pathao Dispatch Failed')
+                                ->body($result['success'] ? 'Consignment: '.($result['consignment_id'] ?? '') : $result['message'])
+                                ->{$result['success'] ? 'success' : 'danger'}()
+                                ->send();
+                        }),
+                    Action::make('sync_courier')
+                        ->label('Sync Courier Status')
+                        ->icon('heroicon-o-arrow-path')
+                        ->color('warning')
+                        ->visible(fn ($record): bool => ! empty($record->courier_consignment_id))
+                        ->action(function ($record): void {
+                            $result = app(CourierManager::class)->syncStatus($record);
+                            Notification::make()
+                                ->title($result['success'] ? 'Courier Status Synced' : 'Sync Failed')
+                                ->body($result['message'] ?? '')
+                                ->{$result['success'] ? 'success' : 'danger'}()
+                                ->send();
+                        }),
+                    Action::make('print_label')
+                        ->label('Print Label')
+                        ->icon('heroicon-o-printer')
+                        ->color('gray')
+                        ->url(fn ($record): string => route('admin.orders.labels', ['ids' => $record->id]))
+                        ->openUrlInNewTab(),
+                    Action::make('print_invoice')
+                        ->label('Print Invoice (A4/A5)')
+                        ->icon('heroicon-o-document-text')
+                        ->color('info')
+                        ->url(fn ($record): string => route('admin.orders.invoices', ['ids' => $record->id, 'paper' => 'a4']))
+                        ->openUrlInNewTab(),
+                    EditAction::make(),
+                    Action::make('block_phone')
+                        ->label('Block Phone')
+                        ->icon('heroicon-o-no-symbol')
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->action(function ($record): void {
+                            app(BlocklistService::class)->block('phone', (string) $record->customer_phone, "Blocked from order {$record->order_number}");
+                            Notification::make()->title("Blocked {$record->customer_phone}")->danger()->send();
+                        }),
+                    DeleteAction::make(),
+                ])
+                    ->label('Actions')
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->color('primary')
+                    ->button(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
