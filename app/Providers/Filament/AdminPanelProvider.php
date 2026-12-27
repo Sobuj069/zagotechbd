@@ -53,6 +53,10 @@ class AdminPanelProvider extends PanelProvider
                 'info' => Color::Blue,
             ])
             ->renderHook(
+                PanelsRenderHook::SIDEBAR_NAV_START,
+                fn () => view('filament.sidebar-brand'),
+            )
+            ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn () => view('filament.topbar-shortcuts'),
             )
@@ -83,6 +87,37 @@ class AdminPanelProvider extends PanelProvider
                         .fi-sidebar .zago-brand-img-light,
                         .dark .zago-brand-img-light {
                             display: block;
+                        }
+                        @media (min-width: 1024px) {
+                            .fi-topbar .fi-logo,
+                            .fi-topbar .zago-admin-brand {
+                                display: none !important;
+                            }
+                        }
+                        .zago-sidebar-brand-card {
+                            list-style: none;
+                            padding: 10px 12px;
+                            margin: 6px 0 4px 0;
+                            border-radius: 0.5rem;
+                            background: #1b1b1f;
+                            border: 1px solid #27272a;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        }
+                        .zago-sidebar-brand-link {
+                            display: inline-flex;
+                            align-items: center;
+                            justify-content: center;
+                            text-decoration: none;
+                        }
+                        .zago-sidebar-brand-img {
+                            height: 24px;
+                            width: auto;
+                            display: block;
+                        }
+                        .fi-sidebar:not(.fi-sidebar-open) .zago-sidebar-brand-card {
+                            display: none;
                         }
 
                         /* Calm Shopify / Stripe Neutral Canvas (Zero AI Glows or Gradients) */
@@ -671,11 +706,27 @@ class AdminPanelProvider extends PanelProvider
                                 });
                             }
 
-                            const scheduleEnhance = () => requestAnimationFrame(enhanceTables);
+                            function placeBrandBelowDashboard() {
+                                const brand = document.getElementById('zago-sidebar-brand-slot');
+                                const groups = document.querySelector('.fi-sidebar-nav-groups');
+                                if (!brand || !groups) return;
+                                const firstGroup = groups.querySelector(':scope > .fi-sidebar-group');
+                                if (firstGroup && firstGroup.nextElementSibling !== brand) {
+                                    firstGroup.insertAdjacentElement('afterend', brand);
+                                }
+                            }
+
+                            const scheduleEnhance = () => requestAnimationFrame(() => {
+                                enhanceTables();
+                                placeBrandBelowDashboard();
+                            });
                             document.addEventListener('DOMContentLoaded', scheduleEnhance);
                             document.addEventListener('livewire:navigated', scheduleEnhance);
                             window.addEventListener('resize', scheduleEnhance);
-                            setInterval(enhanceTables, 900);
+                            setInterval(() => {
+                                enhanceTables();
+                                placeBrandBelowDashboard();
+                            }, 900);
                         })();
                     </script>
                 HTML
