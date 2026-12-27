@@ -108,10 +108,25 @@ class AdminPanelProvider extends PanelProvider
                                 box-sizing: border-box !important;
                                 flex-shrink: 0 !important;
                             }
-                            /* Paint sidebar immediately on Frame 1 (no Alpine hydration flash/delay) */
+                            /* Paint sidebar & collapse icon immediately at 0ms (override Alpine x-cloak delay!) */
+                            html:not(.zago-sb-collapsed) #fi-main-sidebar[x-cloak],
+                            html:not(.zago-sb-collapsed) .fi-sidebar[x-cloak],
                             html:not(.zago-sb-collapsed) .fi-sidebar {
+                                display: flex !important;
                                 width: var(--sidebar-width, 15.5rem) !important;
                                 transform: translateX(0) !important;
+                            }
+                            html.zago-sb-collapsed #fi-main-sidebar[x-cloak],
+                            html.zago-sb-collapsed .fi-sidebar[x-cloak] {
+                                display: flex !important;
+                                width: var(--collapsed-sidebar-width, 4.5rem) !important;
+                                transform: translateX(0) !important;
+                            }
+                            html:not(.zago-sb-collapsed) .fi-topbar-close-collapse-sidebar-btn[x-cloak] {
+                                display: inline-flex !important;
+                            }
+                            html.zago-sb-collapsed .fi-topbar-open-collapse-sidebar-btn[x-cloak] {
+                                display: inline-flex !important;
                             }
                             html.zago-sb-collapsed .fi-topbar-start {
                                 width: var(--collapsed-sidebar-width, 4.5rem) !important;
