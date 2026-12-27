@@ -49,3 +49,42 @@
 [x-cloak] {
     display: none !important;
 }
+
+@keyframes zagoBrandMarquee {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+.zago-brand-marquee {
+    position: relative;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+}
+
+.zago-brand-track {
+    display: flex;
+    width: max-content;
+    gap: 0.75rem;
+    animation: zagoBrandMarquee 24s linear infinite;
+    will-change: transform;
+}
+
+.zago-brand-marquee:hover .zago-brand-track {
+    animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .zago-brand-track {
+        animation: none;
+    }
+    .zago-brand-marquee {
+        overflow-x: auto;
+        mask-image: none;
+        -webkit-mask-image: none;
+    }
+}

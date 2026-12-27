@@ -205,14 +205,16 @@ class SiteSettings extends Page implements HasSchemas
                     ]),
 
                 Section::make('Social Media Links')
+                    ->description('Paste your full profile URLs. Original colored icons appear automatically in the footer.')
                     ->columns(3)
                     ->columnSpanFull()
                     ->schema([
-                        TextInput::make('facebook_url')->label('Facebook URL')->url(),
-                        TextInput::make('youtube_url')->label('YouTube URL')->url(),
-                        TextInput::make('instagram_url')->label('Instagram URL')->url(),
-                        TextInput::make('linkedin_url')->label('LinkedIn URL')->url(),
-                        TextInput::make('x_url')->label('X (Twitter) URL')->url(),
+                        TextInput::make('facebook_url')->label('Facebook Page URL')->placeholder('https://facebook.com/...'),
+                        TextInput::make('youtube_url')->label('YouTube Channel URL')->placeholder('https://youtube.com/@...'),
+                        TextInput::make('instagram_url')->label('Instagram URL')->placeholder('https://instagram.com/...'),
+                        TextInput::make('tiktok_url')->label('TikTok URL')->placeholder('https://tiktok.com/@...'),
+                        TextInput::make('linkedin_url')->label('LinkedIn URL')->placeholder('https://linkedin.com/company/...'),
+                        TextInput::make('x_url')->label('X (Twitter) URL')->placeholder('https://x.com/...'),
                     ]),
             ]);
     }

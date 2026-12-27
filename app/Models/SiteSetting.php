@@ -37,6 +37,7 @@ class SiteSetting extends Model
             'instagram_url' => '',
             'linkedin_url' => '',
             'x_url' => '',
+            'tiktok_url' => '',
             'free_shipping_threshold' => '50000',
             'shipping_dhaka' => '60',
             'shipping_outside' => '120',

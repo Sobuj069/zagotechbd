@@ -272,8 +272,8 @@
             </section>
         @endif
 
-        {{-- 5. Top Brands --}}
-        @if($showBrands)
+        {{-- 5. Top Brands (Single-Row Continuous Side-by-Side Auto-Scroll Marquee) --}}
+        @if($showBrands && $brands->isNotEmpty())
             <section>
                 <div class="ryans-section-bar">
                     <h2 class="ryans-section-tag">{{ $settings['section_brands_title'] ?? 'Top Brands' }}</h2>
@@ -281,17 +281,26 @@
                         See all brands &rsaquo;
                     </a>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
-                    @foreach($brands as $brand)
-                        @php $brandLogo = $brand->logoUrl(); @endphp
-                        <a href="{{ route('shop.index', ['brand' => $brand->slug]) }}" title="{{ $brand->name }}" class="group h-16 px-5 bg-white rounded border border-neutral-200 hover:border-[#72BF44] hover:shadow-sm flex items-center justify-center transition">
-                            @if($brandLogo)
-                                <img src="{{ $brandLogo }}" alt="{{ $brand->name }}" class="max-h-7 max-w-[110px] w-auto object-contain group-hover:scale-105 transition">
-                            @else
-                                <span class="font-extrabold text-sm tracking-wide text-neutral-800 group-hover:text-[#5EA632]">{{ $brand->name }}</span>
-                            @endif
-                        </a>
-                    @endforeach
+                <div class="zago-brand-marquee py-1">
+                    <div class="zago-brand-track">
+                        @foreach([1, 2] as $loopPass)
+                            @foreach($brands as $brand)
+                                @php $brandLogo = $brand->logoUrl(); @endphp
+                                <a
+                                    href="{{ route('shop.index', ['brand' => $brand->slug]) }}"
+                                    title="{{ $brand->name }}"
+                                    @if($loopPass === 2) aria-hidden="true" tabindex="-1" @endif
+                                    class="group shrink-0 w-[160px] sm:w-[190px] h-16 px-5 bg-white rounded border border-neutral-200 hover:border-[#0E94C4] hover:shadow-sm flex items-center justify-center transition"
+                                >
+                                    @if($brandLogo)
+                                        <img src="{{ $brandLogo }}" alt="{{ $brand->name }}" class="max-h-8 max-w-[125px] w-auto object-contain group-hover:scale-105 transition">
+                                    @else
+                                        <span class="font-extrabold text-sm tracking-wide text-neutral-800 group-hover:text-[#0E94C4] whitespace-nowrap">{{ $brand->name }}</span>
+                                    @endif
+                                </a>
+                            @endforeach
+                        @endforeach
+                    </div>
                 </div>
             </section>
         @endif

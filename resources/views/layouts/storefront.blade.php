@@ -598,22 +598,31 @@
                     <x-brand-logo variant="light" size="md" :custom-url="$siteLogoUrl" :brand-name="$siteBrand" />
                 </a>
 
-                <div class="flex items-center gap-2">
-                    <a href="{{ $siteSettings['facebook_url'] ?: route('home') }}" @if($siteSettings['facebook_url']) target="_blank" rel="noopener" @endif aria-label="Facebook" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#1877F2] text-white flex items-center justify-center transition">
-                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.5-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.43-4.92 8.43-9.94z"/></svg>
-                    </a>
-                    <a href="{{ $siteSettings['youtube_url'] ?: route('home') }}" @if($siteSettings['youtube_url']) target="_blank" rel="noopener" @endif aria-label="YouTube" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#FF0000] text-white flex items-center justify-center transition">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M23.5 6.2a3.02 3.02 0 00-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.56A3.02 3.02 0 00.5 6.2 31.6 31.6 0 000 12a31.6 31.6 0 00.5 5.8 3.02 3.02 0 002.12 2.14c1.88.56 9.38.56 9.38.56s7.5 0 9.38-.56a3.02 3.02 0 002.12-2.14A31.6 31.6 0 0024 12a31.6 31.6 0 00-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
-                    </a>
-                    <a href="{{ $siteSettings['instagram_url'] ?: route('home') }}" @if($siteSettings['instagram_url']) target="_blank" rel="noopener" @endif aria-label="Instagram" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#E4405F] text-white flex items-center justify-center transition">
-                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 01-1.4-.9 3.9 3.9 0 01-.9-1.4c-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.8s0-3.6.1-4.8c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.2-.1 1.6-.1 4.8-.1zM12 6.8a5.2 5.2 0 100 10.4 5.2 5.2 0 000-10.4zm0 8.6a3.4 3.4 0 110-6.8 3.4 3.4 0 010 6.8zm6.4-8.8a1.2 1.2 0 11-2.4 0 1.2 1.2 0 012.4 0z"/></svg>
-                    </a>
-                    <a href="{{ $siteSettings['linkedin_url'] ?: route('home') }}" @if($siteSettings['linkedin_url']) target="_blank" rel="noopener" @endif aria-label="LinkedIn" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#0A66C2] text-white flex items-center justify-center transition">
-                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h14m-.5 15.5v-5.3a3.26 3.26 0 00-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 011.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 001.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 00-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
-                    </a>
-                    <a href="{{ $siteSettings['x_url'] ?: route('home') }}" @if($siteSettings['x_url']) target="_blank" rel="noopener" @endif aria-label="X" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-white hover:text-black text-white flex items-center justify-center transition">
-                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-                    </a>
+                @php
+                    $socialLinks = array_values(array_filter([
+                        ['key' => 'facebook_url', 'label' => 'Facebook', 'bg' => 'background:#1877F2;', 'url' => trim((string) ($siteSettings['facebook_url'] ?? '')), 'svg' => '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.5-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.43-4.92 8.43-9.94z"/></svg>'],
+                        ['key' => 'youtube_url', 'label' => 'YouTube', 'bg' => 'background:#FF0000;', 'url' => trim((string) ($siteSettings['youtube_url'] ?? '')), 'svg' => '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M23.5 6.2a3.02 3.02 0 00-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.56A3.02 3.02 0 00.5 6.2 31.6 31.6 0 000 12a31.6 31.6 0 00.5 5.8 3.02 3.02 0 002.12 2.14c1.88.56 9.38.56 9.38.56s7.5 0 9.38-.56a3.02 3.02 0 002.12-2.14A31.6 31.6 0 0024 12a31.6 31.6 0 00-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>'],
+                        ['key' => 'instagram_url', 'label' => 'Instagram', 'bg' => 'background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285AEB 90%);', 'url' => trim((string) ($siteSettings['instagram_url'] ?? '')), 'svg' => '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 01-1.4-.9 3.9 3.9 0 01-.9-1.4c-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.8s0-3.6.1-4.8c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.2-.1 1.6-.1 4.8-.1zM12 6.8a5.2 5.2 0 100 10.4 5.2 5.2 0 000-10.4zm0 8.6a3.4 3.4 0 110-6.8 3.4 3.4 0 010 6.8zm6.4-8.8a1.2 1.2 0 11-2.4 0 1.2 1.2 0 012.4 0z"/></svg>'],
+                        ['key' => 'tiktok_url', 'label' => 'TikTok', 'bg' => 'background:#000000;box-shadow:-1.5px -1.5px 0 #25F4EE,1.5px 1.5px 0 #FE2C55;', 'url' => trim((string) ($siteSettings['tiktok_url'] ?? '')), 'svg' => '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 00-.79-.05A6.34 6.34 0 003.15 15.2a6.34 6.34 0 0010.86 4.46 6.27 6.27 0 001.82-4.46V8.73a8.18 8.18 0 004.76 1.52v-3.4a4.85 4.85 0 01-1-.16z"/></svg>'],
+                        ['key' => 'linkedin_url', 'label' => 'LinkedIn', 'bg' => 'background:#0A66C2;', 'url' => trim((string) ($siteSettings['linkedin_url'] ?? '')), 'svg' => '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h14m-.5 15.5v-5.3a3.26 3.26 0 00-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 011.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 001.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 00-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>'],
+                        ['key' => 'x_url', 'label' => 'X (Twitter)', 'bg' => 'background:#000000;border:1px solid #475569;', 'url' => trim((string) ($siteSettings['x_url'] ?? '')), 'svg' => '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>'],
+                        ['key' => 'whatsapp', 'label' => 'WhatsApp', 'bg' => 'background:#25D366;', 'url' => $whatsappChatUrl, 'svg' => '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0012.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.264 8.264 0 01-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 2.2 0 4.27.86 5.82 2.42a8.183 8.183 0 012.41 5.83c.02 4.54-3.68 8.23-8.22 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28z"/></svg>'],
+                    ]));
+                    $activeSocialLinks = array_values(array_filter($socialLinks, fn (array $s): bool => $s['url'] !== ''));
+                @endphp
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    @foreach($socialLinks as $soc)
+                        @php $hasUrl = $soc['url'] !== ''; @endphp
+                        <a
+                            href="{{ $hasUrl ? $soc['url'] : route('home') }}"
+                            @if($hasUrl && str_starts_with($soc['url'], 'http')) target="_blank" rel="noopener" @endif
+                            title="{{ $soc['label'] }}"
+                            aria-label="{{ $soc['label'] }}"
+                            style="{{ $soc['bg'] }}"
+                            class="w-9 h-9 rounded-full text-white flex items-center justify-center shadow-sm hover:scale-110 transition {{ $hasUrl ? '' : 'opacity-65' }}"
+                        >{!! $soc['svg'] !!}</a>
+                    @endforeach
                 </div>
 
                 <div class="flex flex-wrap gap-2">
@@ -689,6 +698,23 @@
                         <span>{{ $siteEmail }}</span>
                     </li>
                 </ul>
+                @if(! empty($activeSocialLinks))
+                    <div class="mt-4 pt-3 border-t border-white/10">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-neutral-300 mb-2">Follow Us</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            @foreach($activeSocialLinks as $soc)
+                                <a
+                                    href="{{ $soc['url'] }}"
+                                    @if(str_starts_with($soc['url'], 'http')) target="_blank" rel="noopener" @endif
+                                    title="{{ $soc['label'] }}"
+                                    aria-label="{{ $soc['label'] }}"
+                                    style="{{ $soc['bg'] }}"
+                                    class="w-8 h-8 rounded-full text-white flex items-center justify-center shadow-sm hover:scale-110 transition"
+                                >{!! $soc['svg'] !!}</a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </div>
         </div>
 
@@ -707,8 +733,8 @@
                         ['file' => 'amex.svg', 'name' => 'American Express'],
                         ['file' => 'banglaqr.svg', 'name' => 'Bangla QR'],
                     ] as $gateway)
-                        <span title="{{ $gateway['name'] }}" class="h-8 px-2.5 rounded bg-white inline-flex items-center justify-center">
-                            <img src="{{ asset('images/payments/'.$gateway['file']) }}" alt="{{ $gateway['name'] }}" class="max-h-5 max-w-[54px] w-auto object-contain">
+                        <span title="{{ $gateway['name'] }}" class="h-8 min-w-[54px] px-2.5 rounded bg-white inline-flex items-center justify-center">
+                            <img src="{{ asset('images/payments/'.$gateway['file']) }}" alt="{{ $gateway['name'] }}" class="h-5 max-w-[52px] w-auto object-contain">
                         </span>
                     @endforeach
                 </div>
@@ -771,8 +797,8 @@
         aria-label="Chat on WhatsApp"
         class="fixed bottom-18 md:bottom-5 right-3.5 md:right-5 z-30 w-11 h-11 md:w-12 md:h-12 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white shadow-lg flex items-center justify-center transition"
     >
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0012.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.264 8.264 0 01-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 2.2 0 4.27.86 5.82 2.42a8.183 8.183 0 012.41 5.83c.02 4.54-3.68 8.23-8.22 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28z"/>
         </svg>
     </a>
 </body>
