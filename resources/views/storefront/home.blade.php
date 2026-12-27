@@ -192,12 +192,25 @@
             </div>
         </section>
 
-        {{-- 2. Dynamic USP / Trust Strip --}}
+        {{-- 2. Dynamic USP / Trust Strip (Sleek Responsive Cards — never hides icons or leaves orphan rows) --}}
         @if($showUsp && count($uspItems) > 0)
-            <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-0 lg:bg-white lg:rounded lg:border lg:border-neutral-200 lg:divide-x lg:divide-neutral-200">
+            @php
+                $uspCount = count($uspItems);
+                $uspLgCols = match ($uspCount) {
+                    1 => 'lg:grid-cols-1',
+                    2 => 'lg:grid-cols-2',
+                    3 => 'lg:grid-cols-3',
+                    5 => 'lg:grid-cols-5',
+                    default => 'lg:grid-cols-4',
+                };
+            @endphp
+            <section class="grid grid-cols-2 {{ $uspLgCols }} gap-2.5 sm:gap-3">
                 @foreach($uspItems as $usp)
-                    <div class="flex items-center gap-2.5 bg-white rounded border border-neutral-200 lg:border-0 lg:rounded-none overflow-hidden lg:justify-center lg:py-3 lg:px-3">
-                        <span class="w-10 h-11 lg:w-auto lg:h-auto bg-[#72BF44] lg:bg-transparent text-white lg:text-[#3EC327] flex items-center justify-center shrink-0">
+                    <div class="group bg-white rounded-lg border border-slate-200 hover:border-[#0E94C4] hover:shadow-md px-3 py-3 sm:px-4 sm:py-3.5 flex items-center gap-3 transition duration-200">
+                        <span
+                            class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-sky-50 border border-sky-200/80 flex items-center justify-center shrink-0 group-hover:scale-105 transition"
+                            style="color: var(--color-brand, #0E94C4);"
+                        >
                             @switch($usp['icon'] ?? 'shield')
                                 @case('phone')
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
@@ -215,7 +228,7 @@
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                             @endswitch
                         </span>
-                        <span class="text-[11px] sm:text-xs lg:text-[13px] font-bold text-neutral-800 lg:text-[#AD7A2A] pr-2 leading-tight">
+                        <span class="min-w-0 text-[11px] sm:text-xs lg:text-[13px] font-bold text-[#0B2F56] leading-snug break-words">
                             <span class="lg:hidden">{{ $usp['mobile_label'] ?? $usp['desktop_label'] }}</span>
                             <span class="hidden lg:inline">{{ $usp['desktop_label'] }}</span>
                         </span>
