@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Storage;
     'description',
     'specs',
     'colors',
+    'sizes',
+    'variants',
     'price',
     'compare_price',
     'stock',
@@ -49,6 +51,8 @@ class Product extends Model
         return [
             'specs' => 'array',
             'colors' => 'array',
+            'sizes' => 'array',
+            'variants' => 'array',
             'gallery' => 'array',
             'price' => 'decimal:2',
             'compare_price' => 'decimal:2',
@@ -102,19 +106,29 @@ class Product extends Model
         return (int) round((((float) $this->compare_price - (float) $this->price) / (float) $this->compare_price) * 100);
     }
 
+    public static function resolveMediaUrl(?string $path): ?string
+    {
+        if (! is_string($path) || trim($path) === '') {
+            return null;
+        }
+
+        $trimmed = trim($path);
+        if (str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://')) {
+            return $trimmed;
+        }
+
+        $normalized = ltrim($trimmed, '/');
+        if (str_starts_with($normalized, 'images/')) {
+            return asset($normalized);
+        }
+
+        return Storage::disk('public')->url($trimmed);
+    }
+
     public function thumbnailUrl(): ?string
     {
-        if ($this->thumbnail) {
-            if (str_starts_with($this->thumbnail, 'http://') || str_starts_with($this->thumbnail, 'https://')) {
-                return $this->thumbnail;
-            }
-
-            $normalized = ltrim($this->thumbnail, '/');
-            if (str_starts_with($normalized, 'images/')) {
-                return asset($normalized);
-            }
-
-            return Storage::disk('public')->url($this->thumbnail);
+        if ($url = self::resolveMediaUrl($this->thumbnail)) {
+            return $url;
         }
 
         if ($this->sku) {
@@ -139,20 +153,110 @@ class Product extends Model
         }
 
         foreach ($this->gallery ?? [] as $img) {
-            if (! is_string($img) || trim($img) === '') {
-                continue;
+            if ($url = self::resolveMediaUrl(is_string($img) ? $img : null)) {
+                $urls[] = $url;
             }
+        }
 
-            if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://')) {
-                $urls[] = $img;
-            } elseif (str_starts_with(ltrim($img, '/'), 'images/')) {
-                $urls[] = asset(ltrim($img, '/'));
-            } else {
-                $urls[] = Storage::disk('public')->url($img);
+        foreach ($this->colorOptions() as $color) {
+            if ($color['image_url']) {
+                $urls[] = $color['image_url'];
+            }
+        }
+
+        foreach ($this->sizeOptions() as $size) {
+            if ($size['image_url']) {
+                $urls[] = $size['image_url'];
+            }
+        }
+
+        foreach ($this->variantMediaList() as $variant) {
+            if ($variant['image_url']) {
+                $urls[] = $variant['image_url'];
             }
         }
 
         return array_values(array_unique($urls));
+    }
+
+    /**
+     * @return array<int, array{name: string, hex: string, image_url: ?string}>
+     */
+    public function colorOptions(): array
+    {
+        $items = [];
+        foreach (is_array($this->colors) ? $this->colors : [] as $color) {
+            if (! is_array($color)) {
+                continue;
+            }
+            $name = trim((string) ($color['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+
+            $items[] = [
+                'name' => $name,
+                'hex' => (string) ($color['hex'] ?? '#0f172a'),
+                'image_url' => self::resolveMediaUrl(isset($color['image']) && is_string($color['image']) ? $color['image'] : null),
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * @return array<int, array{name: string, image_url: ?string}>
+     */
+    public function sizeOptions(): array
+    {
+        $items = [];
+        foreach (is_array($this->sizes) ? $this->sizes : [] as $size) {
+            if (! is_array($size)) {
+                continue;
+            }
+            $name = trim((string) ($size['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+
+            $items[] = [
+                'name' => $name,
+                'image_url' => self::resolveMediaUrl(isset($size['image']) && is_string($size['image']) ? $size['image'] : null),
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * @return array<int, array{color: string, size: string, image_url: string}>
+     */
+    public function variantMediaList(): array
+    {
+        $items = [];
+        foreach (is_array($this->variants) ? $this->variants : [] as $variant) {
+            if (! is_array($variant)) {
+                continue;
+            }
+            $imageUrl = self::resolveMediaUrl(isset($variant['image']) && is_string($variant['image']) ? $variant['image'] : null);
+            if (! $imageUrl) {
+                continue;
+            }
+
+            $color = trim((string) ($variant['color'] ?? ''));
+            $size = trim((string) ($variant['size'] ?? ''));
+            if ($color === '' && $size === '') {
+                continue;
+            }
+
+            $items[] = [
+                'color' => $color,
+                'size' => $size,
+                'image_url' => $imageUrl,
+            ];
+        }
+
+        return $items;
     }
 
     public function barcodeValue(): string

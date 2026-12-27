@@ -225,4 +225,43 @@ class StorefrontEnhancementsTest extends TestCase
             ->assertOk()
             ->assertDontSee('Accept All Cookies');
     }
+
+    public function test_color_size_and_combination_images_render_on_product_page(): void
+    {
+        $product = $this->createProduct([
+            'name' => 'Thermal Printer Pro',
+            'slug' => 'thermal-printer-pro',
+            'thumbnail' => 'images/products/default-printer.jpg',
+            'colors' => [
+                ['name' => 'Black', 'hex' => '#111827', 'image' => 'images/products/printer-black.jpg'],
+                ['name' => 'White', 'hex' => '#f8fafc', 'image' => 'images/products/printer-white.jpg'],
+            ],
+            'sizes' => [
+                ['name' => '58mm', 'image' => 'images/products/printer-58mm.jpg'],
+                ['name' => '80mm', 'image' => 'images/products/printer-80mm.jpg'],
+            ],
+            'variants' => [
+                ['color' => 'White', 'size' => '80mm', 'image' => 'images/products/printer-white-80mm.jpg'],
+            ],
+        ]);
+
+        $gallery = $product->galleryUrls();
+        $this->assertCount(6, $gallery);
+        $this->assertContains(asset('images/products/printer-black.jpg'), $gallery);
+        $this->assertContains(asset('images/products/printer-80mm.jpg'), $gallery);
+        $this->assertContains(asset('images/products/printer-white-80mm.jpg'), $gallery);
+
+        $response = $this->get(route('product.show', $product->slug))->assertOk();
+        $response->assertSee('Available Colors');
+        $response->assertSee('Available Sizes');
+        $response->assertSee('58mm');
+        $response->assertSee('80mm');
+        $response->assertSee('printer-black.jpg', false);
+        $response->assertSee('printer-white.jpg', false);
+        $response->assertSee('printer-58mm.jpg', false);
+        $response->assertSee('printer-80mm.jpg', false);
+        $response->assertSee('printer-white-80mm.jpg', false);
+        $response->assertSee('selectColor', false);
+        $response->assertSee('selectSize', false);
+    }
 }

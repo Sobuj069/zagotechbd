@@ -13,8 +13,13 @@
             : round((float) $product->price * 1.035);
         $monthlyEmi = round($emiBase / 12);
         $thumbnail = $product->thumbnailUrl();
+        $colorOptions = $product->colorOptions();
+        $sizeOptions = $product->sizeOptions();
+        $variantMedia = $product->variantMediaList();
         $galleryUrls = collect($product->galleryUrls());
         $specs = is_array($product->specs) ? $product->specs : [];
+        $initialColor = $colorOptions[0]['name'] ?? '';
+        $initialSize = $sizeOptions[0]['name'] ?? '';
     @endphp
 
     <div class="max-w-[1380px] mx-auto px-3 sm:px-5 py-5 space-y-6">
@@ -34,7 +39,66 @@
         </nav>
 
         {{-- Main White Product Hero Card (Stitch Product Details Design) --}}
-        <section class="bg-white rounded border border-neutral-200 p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <section
+            x-data="{
+                defaultImage: @js($thumbnail ?? ''),
+                activeImage: @js($thumbnail ?? ''),
+                selectedColor: @js($initialColor),
+                selectedSize: @js($initialSize),
+                colors: @js($colorOptions),
+                sizes: @js($sizeOptions),
+                variants: @js($variantMedia),
+                norm(val) {
+                    return String(val ?? '').trim().toLowerCase();
+                },
+                findComboImage(color, size) {
+                    const c = this.norm(color);
+                    const s = this.norm(size);
+                    if (!c && !s) return null;
+                    const exact = this.variants.find(v => this.norm(v.color) === c && this.norm(v.size) === s && v.image_url);
+                    if (exact) return exact.image_url;
+                    return null;
+                },
+                findColorImage(color) {
+                    const c = this.norm(color);
+                    if (!c) return null;
+                    const found = this.colors.find(item => this.norm(item.name) === c && item.image_url);
+                    if (found) return found.image_url;
+                    const variantOnlyColor = this.variants.find(v => this.norm(v.color) === c && !this.norm(v.size) && v.image_url);
+                    return variantOnlyColor ? variantOnlyColor.image_url : null;
+                },
+                findSizeImage(size) {
+                    const s = this.norm(size);
+                    if (!s) return null;
+                    const found = this.sizes.find(item => this.norm(item.name) === s && item.image_url);
+                    if (found) return found.image_url;
+                    const variantOnlySize = this.variants.find(v => !this.norm(v.color) && this.norm(v.size) === s && v.image_url);
+                    return variantOnlySize ? variantOnlySize.image_url : null;
+                },
+                selectColor(name) {
+                    this.selectedColor = name;
+                    this.activeImage = this.findComboImage(name, this.selectedSize)
+                        || this.findColorImage(name)
+                        || this.findSizeImage(this.selectedSize)
+                        || this.defaultImage;
+                },
+                selectSize(name) {
+                    this.selectedSize = name;
+                    this.activeImage = this.findComboImage(this.selectedColor, name)
+                        || this.findSizeImage(name)
+                        || this.findColorImage(this.selectedColor)
+                        || this.defaultImage;
+                },
+                init() {
+                    const initial = this.findComboImage(this.selectedColor, this.selectedSize)
+                        || this.findColorImage(this.selectedColor)
+                        || this.findSizeImage(this.selectedSize)
+                        || this.defaultImage;
+                    if (initial) this.activeImage = initial;
+                }
+            }"
+            class="bg-white rounded border border-neutral-200 p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-8"
+        >
             {{-- Left Gallery (5 cols) --}}
             <div class="lg:col-span-5">
                 <div class="relative aspect-[4/3] rounded border border-neutral-200 bg-white flex items-center justify-center overflow-hidden p-4">
@@ -44,8 +108,14 @@
                         </span>
                     @endif
 
-                    @if($thumbnail)
-                        <img id="mainProductImage" src="{{ $thumbnail }}" alt="{{ $product->name }}" class="w-full h-full object-contain">
+                    @if($thumbnail || $galleryUrls->isNotEmpty())
+                        <img
+                            id="mainProductImage"
+                            :src="activeImage || @js($galleryUrls->first() ?? '')"
+                            src="{{ $thumbnail ?? $galleryUrls->first() }}"
+                            alt="{{ $product->name }}"
+                            class="w-full h-full object-contain transition duration-200"
+                        >
                     @else
                         <div class="flex flex-col items-center justify-center text-neutral-400">
                             @include('components.category-icon', ['slug' => $product->category?->slug ?? 'tech', 'class' => 'w-28 h-28'])
@@ -55,12 +125,13 @@
                 </div>
 
                 @if($galleryUrls->count() > 1)
-                    <div class="mt-3 grid grid-cols-4 gap-2">
-                        @foreach($galleryUrls->take(4) as $index => $imgUrl)
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        @foreach($galleryUrls as $index => $imgUrl)
                             <button
                                 type="button"
-                                onclick="document.getElementById('mainProductImage').src='{{ $imgUrl }}'"
-                                class="aspect-[4/3] rounded border {{ $index === 0 ? 'border-[#72BF44]' : 'border-neutral-200 hover:border-[#72BF44]' }} bg-white p-1 overflow-hidden cursor-pointer transition"
+                                @click="activeImage = @js($imgUrl)"
+                                :class="activeImage === @js($imgUrl) ? 'border-[#0E94C4] ring-1 ring-[#0E94C4]' : 'border-neutral-200 hover:border-[#0E94C4]'"
+                                class="w-[calc(25%-6px)] aspect-[4/3] rounded border bg-white p-1 overflow-hidden cursor-pointer transition"
                             >
                                 <img src="{{ $imgUrl }}" alt="{{ $product->name }}" class="w-full h-full object-contain">
                             </button>
@@ -212,19 +283,43 @@
                     </form>
                 @endif
 
-                @if(! empty($product->colors))
-                    <div class="mt-4" x-data="{ selectedColor: @js($product->colors[0]['name'] ?? '') }">
+                @if($colorOptions !== [])
+                    <div class="mt-4">
                         <p class="text-xs font-bold text-neutral-700 mb-1.5">Available Colors: <span class="text-[#0B2F56]" x-text="selectedColor"></span></p>
                         <div class="flex flex-wrap items-center gap-2">
-                            @foreach($product->colors as $c)
+                            @foreach($colorOptions as $c)
                                 <button
                                     type="button"
-                                    @click="selectedColor = @js($c['name'] ?? '')"
-                                    :class="selectedColor === @js($c['name'] ?? '') ? 'ring-2 ring-[#0E94C4] ring-offset-1' : 'opacity-85 hover:opacity-100'"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-neutral-300 bg-white text-[11px] font-semibold text-neutral-800 cursor-pointer transition"
+                                    @click="selectColor(@js($c['name']))"
+                                    :class="norm(selectedColor) === norm(@js($c['name'])) ? 'border-[#0E94C4] ring-2 ring-[#0E94C4]/40 bg-sky-50/60' : 'border-neutral-300 bg-white opacity-90 hover:opacity-100 hover:border-[#0E94C4]'"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold text-neutral-800 cursor-pointer transition"
                                 >
-                                    <span class="w-3.5 h-3.5 rounded-full border border-neutral-300 inline-block" style="background: {{ $c['hex'] ?? '#0f172a' }};"></span>
-                                    <span>{{ $c['name'] ?? 'Color' }}</span>
+                                    <span class="w-3.5 h-3.5 rounded-full border border-neutral-300 inline-block shrink-0" style="background: {{ $c['hex'] }};"></span>
+                                    <span>{{ $c['name'] }}</span>
+                                    @if($c['image_url'])
+                                        <img src="{{ $c['image_url'] }}" alt="{{ $c['name'] }}" class="w-4 h-4 rounded-full object-cover border border-neutral-200 shrink-0">
+                                    @endif
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                @if($sizeOptions !== [])
+                    <div class="mt-4">
+                        <p class="text-xs font-bold text-neutral-700 mb-1.5">Available Sizes: <span class="text-[#0B2F56]" x-text="selectedSize"></span></p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            @foreach($sizeOptions as $s)
+                                <button
+                                    type="button"
+                                    @click="selectSize(@js($s['name']))"
+                                    :class="norm(selectedSize) === norm(@js($s['name'])) ? 'border-[#0E94C4] bg-[#0B2F56] text-white' : 'border-neutral-300 bg-white text-neutral-800 hover:border-[#0E94C4]'"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-bold cursor-pointer transition"
+                                >
+                                    @if($s['image_url'])
+                                        <img src="{{ $s['image_url'] }}" alt="{{ $s['name'] }}" class="w-4 h-4 rounded-xs object-cover border border-neutral-200 shrink-0">
+                                    @endif
+                                    <span>{{ $s['name'] }}</span>
                                 </button>
                             @endforeach
                         </div>

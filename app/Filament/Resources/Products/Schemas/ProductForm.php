@@ -125,13 +125,13 @@ class ProductForm
                             ->fetchFileInformation(false)
                             ->columnSpanFull(),
                     ]),
-                Section::make('Product Colors (with Color Picker)')
-                    ->description('Add available colors for this product. Swatches show automatically on product cards & product page.')
+                Section::make('Product Colors (with Color Picker & Color-wise Image)')
+                    ->description('Add available colors and upload a specific photo for each color. Clicking a color on the product page will show its photo.')
                     ->columnSpanFull()
                     ->schema([
                         Repeater::make('colors')
                             ->label('')
-                            ->columns(2)
+                            ->columns(3)
                             ->addActionLabel('Add Color')
                             ->reorderable()
                             ->schema([
@@ -143,6 +143,81 @@ class ProductForm
                                     ->label('Color Swatch')
                                     ->required()
                                     ->default('#0f172a'),
+                                FileUpload::make('image')
+                                    ->label('Color Image (Optional)')
+                                    ->image()
+                                    ->disk('public')
+                                    ->visibility('public')
+                                    ->directory('products/colors')
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                                    ->maxSize(10240)
+                                    ->fetchFileInformation(false)
+                                    ->imagePreviewHeight('100')
+                                    ->openable()
+                                    ->downloadable(),
+                            ])
+                            ->columnSpanFull(),
+                    ]),
+                Section::make('Product Sizes (with Size-wise Image)')
+                    ->description('Add available sizes / capacities / variants (e.g. 58mm, 80mm, 14 inch, 16GB/512GB, M, L, XL) and optional photo per size.')
+                    ->columnSpanFull()
+                    ->schema([
+                        Repeater::make('sizes')
+                            ->label('')
+                            ->columns(2)
+                            ->addActionLabel('Add Size')
+                            ->reorderable()
+                            ->schema([
+                                TextInput::make('name')
+                                    ->label('Size Name')
+                                    ->required()
+                                    ->placeholder('e.g. 80mm / L / 16GB-512GB'),
+                                FileUpload::make('image')
+                                    ->label('Size Image (Optional)')
+                                    ->image()
+                                    ->disk('public')
+                                    ->visibility('public')
+                                    ->directory('products/sizes')
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                                    ->maxSize(10240)
+                                    ->fetchFileInformation(false)
+                                    ->imagePreviewHeight('100')
+                                    ->openable()
+                                    ->downloadable(),
+                            ])
+                            ->columnSpanFull(),
+                    ]),
+                Section::make('Color + Size Combination Images (Optional Override)')
+                    ->description('If a specific Color + Size combination has its own unique photo (e.g. Black + 80mm), add it here. Matches take priority over individual color/size photos.')
+                    ->collapsible()
+                    ->collapsed()
+                    ->columnSpanFull()
+                    ->schema([
+                        Repeater::make('variants')
+                            ->label('')
+                            ->columns(3)
+                            ->addActionLabel('Add Combination Image')
+                            ->reorderable()
+                            ->schema([
+                                TextInput::make('color')
+                                    ->label('Color Name')
+                                    ->placeholder('Exact name from Colors above'),
+                                TextInput::make('size')
+                                    ->label('Size Name')
+                                    ->placeholder('Exact name from Sizes above'),
+                                FileUpload::make('image')
+                                    ->label('Combination Image')
+                                    ->image()
+                                    ->required()
+                                    ->disk('public')
+                                    ->visibility('public')
+                                    ->directory('products/variants')
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                                    ->maxSize(10240)
+                                    ->fetchFileInformation(false)
+                                    ->imagePreviewHeight('100')
+                                    ->openable()
+                                    ->downloadable(),
                             ])
                             ->columnSpanFull(),
                     ]),
