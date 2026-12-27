@@ -35,6 +35,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandName('Zagotechbd Admin')
             ->defaultThemeMode(ThemeMode::Light)
+            ->sidebarCollapsibleOnDesktop()
             ->login()
             ->colors([
                 'primary' => Color::Blue,
@@ -152,12 +153,46 @@ class AdminPanelProvider extends PanelProvider
                             border-top: 1px solid #1e3a5f !important;
                         }
 
-                        /* Crisp bordered tables — Light Mode */
+                        /* Crisp bordered tables — Light Mode (with full horizontal scrolling!) */
                         .fi-ta-ctn {
                             border: 1.5px solid #64748b !important;
                             border-radius: 0.5rem !important;
-                            overflow: hidden;
+                            overflow-x: auto !important;
+                            overflow-y: visible !important;
                             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+                        }
+                        .fi-ta-content-ctn,
+                        .fi-ta-content {
+                            overflow-x: auto !important;
+                            -webkit-overflow-scrolling: touch;
+                            cursor: grab;
+                        }
+                        .fi-ta-content-ctn.is-dragging,
+                        .fi-ta-content.is-dragging {
+                            cursor: grabbing !important;
+                            user-select: none;
+                        }
+                        .fi-ta-content-ctn::-webkit-scrollbar,
+                        .fi-ta-content::-webkit-scrollbar,
+                        .fi-ta-ctn::-webkit-scrollbar {
+                            height: 10px;
+                        }
+                        .fi-ta-content-ctn::-webkit-scrollbar-track,
+                        .fi-ta-content::-webkit-scrollbar-track,
+                        .fi-ta-ctn::-webkit-scrollbar-track {
+                            background: #e2e8f0;
+                            border-radius: 999px;
+                        }
+                        .fi-ta-content-ctn::-webkit-scrollbar-thumb,
+                        .fi-ta-content::-webkit-scrollbar-thumb,
+                        .fi-ta-ctn::-webkit-scrollbar-thumb {
+                            background: #64748b;
+                            border-radius: 999px;
+                        }
+                        .fi-ta-content-ctn::-webkit-scrollbar-thumb:hover,
+                        .fi-ta-content::-webkit-scrollbar-thumb:hover,
+                        .fi-ta-ctn::-webkit-scrollbar-thumb:hover {
+                            background: #0f294a;
                         }
                         .fi-ta-table {
                             border-collapse: collapse !important;
@@ -302,6 +337,40 @@ class AdminPanelProvider extends PanelProvider
                             }
                         }
                     </style>
+                HTML),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): HtmlString => new HtmlString(<<<'HTML'
+                    <script>
+                        (function () {
+                            let activeEl = null, startX = 0, scrollLeft = 0;
+
+                            document.addEventListener('mousedown', (e) => {
+                                if (e.button !== 0) return;
+                                if (e.target.closest('a, button, input, select, textarea, label, [role="button"]')) return;
+                                const scroller = e.target.closest('.fi-ta-content-ctn, .fi-ta-content, .fi-ta-ctn');
+                                if (!scroller || scroller.scrollWidth <= scroller.clientWidth) return;
+                                activeEl = scroller;
+                                startX = e.pageX - scroller.offsetLeft;
+                                scrollLeft = scroller.scrollLeft;
+                                scroller.classList.add('is-dragging');
+                            });
+
+                            document.addEventListener('mousemove', (e) => {
+                                if (!activeEl) return;
+                                e.preventDefault();
+                                const x = e.pageX - activeEl.offsetLeft;
+                                activeEl.scrollLeft = scrollLeft - (x - startX) * 1.25;
+                            });
+
+                            document.addEventListener('mouseup', () => {
+                                if (!activeEl) return;
+                                activeEl.classList.remove('is-dragging');
+                                activeEl = null;
+                            });
+                        })();
+                    </script>
                 HTML),
             )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
