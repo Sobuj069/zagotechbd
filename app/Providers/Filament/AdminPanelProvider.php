@@ -34,101 +34,185 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->brandName('Zagotechbd Admin')
+            ->brandLogo(fn () => view('filament.brand-logo'))
+            ->brandLogoHeight('2rem')
+            ->favicon(asset('images/brand/zagotechbd-favicon.svg'))
+            ->font('Plus Jakarta Sans')
+            ->maxContentWidth('full')
+            ->sidebarWidth('16.5rem')
             ->defaultThemeMode(ThemeMode::Light)
             ->sidebarCollapsibleOnDesktop()
             ->login()
             ->colors([
-                'primary' => Color::Blue,
+                'primary' => Color::Sky,
+                'gray' => Color::Slate,
+                'success' => Color::Emerald,
+                'warning' => Color::Amber,
+                'danger' => Color::Rose,
+                'info' => Color::Cyan,
             ])
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(<<<'HTML'
                     <style>
-                        /* Seamless Deep Blue Topbar & Brand Header */
-                        .fi-topbar-ctn,
-                        .fi-topbar,
-                        .fi-topbar-start,
-                        .fi-topbar-end {
-                            background-color: #091930 !important;
-                            border-bottom: 1.5px solid #1e3a5f !important;
-                        }
-                        .fi-topbar .fi-logo,
-                        .fi-topbar-start a,
-                        .fi-topbar-start span,
-                        .fi-topbar-open-sidebar-btn,
-                        .fi-topbar-close-sidebar-btn,
-                        .fi-topbar-open-collapse-sidebar-btn,
-                        .fi-topbar-close-collapse-sidebar-btn,
-                        .fi-topbar-open-sidebar-btn svg,
-                        .fi-topbar-close-sidebar-btn svg,
-                        .fi-topbar-open-collapse-sidebar-btn svg,
-                        .fi-topbar-close-collapse-sidebar-btn svg {
-                            color: #ffffff !important;
-                        }
-                        .fi-topbar .fi-global-search-field .fi-input-wrp {
-                            background-color: rgba(255, 255, 255, 0.1) !important;
-                            border: 1px solid #335c85 !important;
-                        }
-                        .fi-topbar .fi-global-search-field input {
-                            color: #ffffff !important;
-                        }
-                        .fi-topbar .fi-global-search-field input::placeholder {
-                            color: #93c5fd !important;
-                        }
-                        .fi-topbar .fi-global-search-field svg {
-                            color: #93c5fd !important;
+                        :root {
+                            --zago-accent: #0E94C4;
+                            --zago-accent-2: #0284c7;
+                            --zago-navy: #071426;
+                            --zago-surface: #ffffff;
+                            --zago-canvas: #f4f7fb;
+                            --zago-border: rgba(15, 23, 42, 0.08);
+                            --zago-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+                            --zago-shadow-md: 0 2px 4px rgba(15, 23, 42, 0.04), 0 12px 28px -10px rgba(15, 23, 42, 0.12);
                         }
 
-                        /* Deep Blue Filament Admin Sidebar */
+                        /* Brand Logo Badge (Auto-switches light/dark between sidebar, topbar & login) */
+                        .zago-admin-brand {
+                            display: inline-flex;
+                            align-items: center;
+                            gap: 8px;
+                        }
+                        .zago-brand-img-dark {
+                            height: 28px;
+                            width: auto;
+                            display: block;
+                        }
+                        .zago-brand-img-light {
+                            height: 28px;
+                            width: auto;
+                            display: none;
+                        }
+                        .fi-sidebar .zago-brand-img-dark,
+                        .dark .zago-brand-img-dark {
+                            display: none;
+                        }
+                        .fi-sidebar .zago-brand-img-light,
+                        .dark .zago-brand-img-light {
+                            display: block;
+                        }
+                        .zago-admin-brand-pill {
+                            font-size: 9px;
+                            font-weight: 800;
+                            letter-spacing: 0.1em;
+                            padding: 2px 6px;
+                            border-radius: 999px;
+                            background: linear-gradient(135deg, #0E94C4, #38bdf8);
+                            color: #ffffff;
+                            box-shadow: 0 2px 8px rgba(14, 148, 196, 0.35);
+                        }
+
+                        /* Ambient Modern SaaS Canvas */
+                        html:not(.dark) body.fi-body {
+                            background:
+                                radial-gradient(ellipse 80% 35% at 55% -10%, rgba(14, 148, 196, 0.09), transparent 70%),
+                                var(--zago-canvas) !important;
+                            color: #0f172a;
+                        }
+                        .dark body.fi-body {
+                            background:
+                                radial-gradient(ellipse 75% 35% at 55% -10%, rgba(14, 148, 196, 0.14), transparent 70%),
+                                #060c18 !important;
+                            color: #f1f5f9;
+                        }
+
+                        /* Frosted Glass Topbar (Light & Dark Adaptive) */
+                        html:not(.dark) .fi-topbar-ctn,
+                        html:not(.dark) .fi-topbar {
+                            background: rgba(255, 255, 255, 0.84) !important;
+                            backdrop-filter: blur(16px) saturate(160%);
+                            -webkit-backdrop-filter: blur(16px) saturate(160%);
+                            border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+                            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03);
+                        }
+                        html:not(.dark) .fi-topbar .fi-global-search-field .fi-input-wrp {
+                            background: #f1f5f9 !important;
+                            border: 1px solid rgba(15, 23, 42, 0.08) !important;
+                            border-radius: 999px !important;
+                            transition: all 180ms ease;
+                        }
+                        html:not(.dark) .fi-topbar .fi-global-search-field .fi-input-wrp:focus-within {
+                            background: #ffffff !important;
+                            border-color: #0E94C4 !important;
+                            box-shadow: 0 0 0 3px rgba(14, 148, 196, 0.15) !important;
+                        }
+
+                        .dark .fi-topbar-ctn,
+                        .dark .fi-topbar {
+                            background: rgba(9, 17, 34, 0.84) !important;
+                            backdrop-filter: blur(16px) saturate(160%);
+                            -webkit-backdrop-filter: blur(16px) saturate(160%);
+                            border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+                        }
+                        .dark .fi-topbar .fi-global-search-field .fi-input-wrp {
+                            background: rgba(255, 255, 255, 0.06) !important;
+                            border: 1px solid rgba(148, 163, 184, 0.18) !important;
+                            border-radius: 999px !important;
+                        }
+
+                        /* Premium Midnight Glass Sidebar */
                         .fi-sidebar {
-                            background: linear-gradient(180deg, #0b1f3a 0%, #0f294a 100%) !important;
-                            border-right: 1.5px solid #1e3a5f !important;
+                            background:
+                                radial-gradient(circle at 0% 0%, rgba(14, 148, 196, 0.22), transparent 42%),
+                                linear-gradient(180deg, #06101f 0%, #091a33 55%, #061224 100%) !important;
+                            border-right: 1px solid rgba(148, 163, 184, 0.14) !important;
                         }
                         .fi-sidebar-header,
                         .fi-sidebar-header-ctn {
-                            background-color: #091930 !important;
-                            border-bottom: 1px solid #1e3a5f !important;
+                            background: transparent !important;
+                            border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
                         }
                         .fi-sidebar-header .fi-logo,
                         .fi-sidebar-header a,
                         .fi-sidebar-header span,
                         .fi-sidebar-close-sidebar-btn,
-                        .fi-sidebar-close-collapse-sidebar-btn {
+                        .fi-sidebar-close-collapse-sidebar-btn,
+                        .fi-sidebar-open-collapse-sidebar-btn {
                             color: #ffffff !important;
                         }
                         .fi-sidebar-nav {
                             background: transparent !important;
+                            padding-inline: 0.75rem !important;
+                        }
+                        .fi-sidebar-nav::-webkit-scrollbar {
+                            width: 5px;
+                        }
+                        .fi-sidebar-nav::-webkit-scrollbar-thumb {
+                            background: rgba(148, 163, 184, 0.25);
+                            border-radius: 999px;
                         }
                         .fi-sidebar-group-label {
-                            color: #93c5fd !important;
+                            color: #7dd3fc !important;
+                            font-size: 10.5px !important;
                             font-weight: 700 !important;
-                            letter-spacing: 0.03em !important;
+                            text-transform: uppercase !important;
+                            letter-spacing: 0.09em !important;
+                            opacity: 0.85;
                         }
                         .fi-sidebar-group-btn,
                         .fi-sidebar-group-collapse-btn,
                         .fi-sidebar-group-btn svg,
                         .fi-sidebar-group-collapse-btn svg {
-                            color: #93c5fd !important;
-                        }
-                        .fi-sidebar-group-btn:hover,
-                        .fi-sidebar-group-collapse-btn:hover {
-                            color: #ffffff !important;
+                            color: #7dd3fc !important;
                         }
                         .fi-sidebar-item-btn {
-                            border-radius: 0.5rem !important;
-                            transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, color 160ms ease !important;
+                            border-radius: 0.65rem !important;
+                            padding-block: 0.55rem !important;
+                            border: 1px solid transparent !important;
+                            transition: all 170ms cubic-bezier(0.22, 1, 0.36, 1) !important;
                         }
                         .fi-sidebar-item-label {
-                            color: #e2e8f0 !important;
+                            color: #cbd5e1 !important;
                             font-weight: 500 !important;
+                            font-size: 0.84rem !important;
                         }
                         .fi-sidebar-item-btn > svg,
                         .fi-sidebar-item-btn .fi-icon {
-                            color: #cbd5e1 !important;
+                            color: #94a3b8 !important;
+                            transition: color 170ms ease, transform 170ms ease;
                         }
                         .fi-sidebar-item-btn:hover {
-                            background-color: rgba(255, 255, 255, 0.1) !important;
-                            transform: translateX(3px);
+                            background: rgba(255, 255, 255, 0.065) !important;
+                            border-color: rgba(255, 255, 255, 0.07) !important;
                         }
                         .fi-sidebar-item-btn:hover .fi-sidebar-item-label,
                         .fi-sidebar-item-btn:hover > svg,
@@ -137,28 +221,102 @@ class AdminPanelProvider extends PanelProvider
                         }
                         .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
                         .fi-sidebar-item-btn[aria-current="page"] {
-                            background-color: #1d4ed8 !important;
-                            box-shadow: inset 3px 0 0 #72BF44, 0 2px 6px rgba(0, 0, 0, 0.2) !important;
+                            background: linear-gradient(90deg, rgba(14, 148, 196, 0.34) 0%, rgba(14, 148, 196, 0.12) 100%) !important;
+                            border-color: rgba(56, 189, 248, 0.35) !important;
+                            box-shadow: inset 3px 0 0 #38bdf8, 0 4px 14px -4px rgba(14, 148, 196, 0.45) !important;
                         }
                         .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
-                        .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > svg,
-                        .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-icon,
-                        .fi-sidebar-item-btn[aria-current="page"] .fi-sidebar-item-label,
-                        .fi-sidebar-item-btn[aria-current="page"] > svg,
-                        .fi-sidebar-item-btn[aria-current="page"] .fi-icon {
+                        .fi-sidebar-item-btn[aria-current="page"] .fi-sidebar-item-label {
                             color: #ffffff !important;
                             font-weight: 600 !important;
                         }
-                        .fi-sidebar-footer {
-                            border-top: 1px solid #1e3a5f !important;
+                        .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > svg,
+                        .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-icon,
+                        .fi-sidebar-item-btn[aria-current="page"] > svg,
+                        .fi-sidebar-item-btn[aria-current="page"] .fi-icon {
+                            color: #38bdf8 !important;
                         }
 
-                        /* Crisp bordered tables — Light Mode (with full horizontal scrolling!) */
-                        .fi-ta-ctn {
-                            border: 1.5px solid #64748b !important;
-                            border-radius: 0.5rem !important;
+                        /* Page Header & Typography */
+                        .fi-header-heading {
+                            font-weight: 800 !important;
+                            letter-spacing: -0.025em !important;
+                        }
+                        .fi-breadcrumbs-item-label {
+                            font-weight: 600 !important;
+                            font-size: 0.78rem !important;
+                        }
+
+                        /* Modern Gradient Primary Buttons */
+                        .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-outlined) {
+                            background: linear-gradient(135deg, #0E94C4 0%, #0284c7 100%) !important;
+                            border: 1px solid rgba(255, 255, 255, 0.18) !important;
+                            box-shadow: 0 2px 6px rgba(14, 148, 196, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+                            border-radius: 0.65rem !important;
+                            font-weight: 600 !important;
+                            transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease !important;
+                        }
+                        .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-outlined):hover {
+                            transform: translateY(-1px);
+                            box-shadow: 0 6px 16px -4px rgba(14, 148, 196, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+                            filter: brightness(1.04);
+                        }
+                        .fi-btn {
+                            border-radius: 0.65rem !important;
+                            font-weight: 600 !important;
+                        }
+
+                        /* Floating Pill Tabs (Products Sections, etc.) */
+                        html:not(.dark) .fi-tabs {
+                            background: rgba(255, 255, 255, 0.92) !important;
+                            border: 1px solid rgba(15, 23, 42, 0.07) !important;
+                            border-radius: 0.9rem !important;
+                            padding: 0.35rem !important;
+                            box-shadow: var(--zago-shadow-sm) !important;
+                        }
+                        .dark .fi-tabs {
+                            background: rgba(15, 23, 42, 0.9) !important;
+                            border: 1px solid rgba(148, 163, 184, 0.14) !important;
+                            border-radius: 0.9rem !important;
+                            padding: 0.35rem !important;
+                        }
+                        .fi-tabs-item {
+                            border-radius: 0.65rem !important;
+                            font-weight: 600 !important;
+                            transition: all 150ms ease !important;
+                        }
+                        html:not(.dark) .fi-tabs-item.fi-active {
+                            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%) !important;
+                            color: #0369a1 !important;
+                            box-shadow: inset 0 0 0 1px rgba(14, 148, 196, 0.25) !important;
+                        }
+                        .dark .fi-tabs-item.fi-active {
+                            background: rgba(14, 148, 196, 0.2) !important;
+                            color: #38bdf8 !important;
+                            box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.3) !important;
+                        }
+
+                        /* Ultra-Clean Modern SaaS Tables (No Harsh Excel Grid!) */
+                        html:not(.dark) .fi-ta-ctn {
+                            background: #ffffff !important;
+                            border: 1px solid rgba(15, 23, 42, 0.08) !important;
+                            border-radius: 1rem !important;
                             overflow: visible !important;
-                            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+                            box-shadow: var(--zago-shadow-sm) !important;
+                        }
+                        .dark .fi-ta-ctn {
+                            background: #0d1729 !important;
+                            border: 1px solid rgba(148, 163, 184, 0.14) !important;
+                            border-radius: 1rem !important;
+                            overflow: visible !important;
+                            box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.5) !important;
+                        }
+                        .fi-ta-header-toolbar {
+                            padding: 0.85rem 1.15rem !important;
+                            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+                        }
+                        .dark .fi-ta-header-toolbar {
+                            border-bottom-color: rgba(148, 163, 184, 0.12) !important;
                         }
                         .fi-ta-content-ctn {
                             overflow-x: auto !important;
@@ -179,198 +337,266 @@ class AdminPanelProvider extends PanelProvider
                         }
                         .fi-ta-content-ctn::-webkit-scrollbar,
                         .zago-ta-top-scroll::-webkit-scrollbar {
-                            height: 11px;
+                            height: 9px;
                         }
                         .fi-ta-content-ctn::-webkit-scrollbar-track,
                         .zago-ta-top-scroll::-webkit-scrollbar-track {
-                            background: #e2e8f0;
-                            border-radius: 999px;
+                            background: transparent;
                         }
                         .fi-ta-content-ctn::-webkit-scrollbar-thumb,
                         .zago-ta-top-scroll::-webkit-scrollbar-thumb {
-                            background: #475569;
+                            background: rgba(100, 116, 139, 0.42);
                             border-radius: 999px;
-                            border: 2px solid #e2e8f0;
+                            border: 2px solid transparent;
+                            background-clip: content-box;
                         }
                         .fi-ta-content-ctn::-webkit-scrollbar-thumb:hover,
                         .zago-ta-top-scroll::-webkit-scrollbar-thumb:hover {
-                            background: #0f294a;
+                            background: #0E94C4;
+                            background-clip: content-box;
                         }
                         .zago-ta-scroll-bar {
                             display: flex;
                             align-items: center;
-                            gap: 6px;
-                            padding: 4px 8px;
-                            background: #f1f5f9;
-                            border-bottom: 1px solid #cbd5e1;
+                            gap: 8px;
+                            padding: 5px 12px;
+                            background: #f8fafc;
+                            border-bottom: 1px solid rgba(15, 23, 42, 0.06);
                         }
                         .dark .zago-ta-scroll-bar {
-                            background: #162238;
-                            border-bottom-color: #334155;
+                            background: rgba(15, 23, 42, 0.7);
+                            border-bottom-color: rgba(148, 163, 184, 0.12);
                         }
                         .zago-ta-scroll-btn {
                             width: 24px;
-                            height: 20px;
-                            border-radius: 4px;
-                            border: 1px solid #94a3b8;
+                            height: 22px;
+                            border-radius: 999px;
+                            border: 1px solid rgba(15, 23, 42, 0.12);
                             background: #ffffff;
-                            color: #0f294a;
+                            color: #334155;
                             font-weight: 800;
-                            font-size: 14px;
+                            font-size: 13px;
                             line-height: 1;
                             display: inline-flex;
                             align-items: center;
                             justify-content: center;
                             cursor: pointer;
                             flex-shrink: 0;
+                            transition: all 150ms ease;
+                        }
+                        .dark .zago-ta-scroll-btn {
+                            background: #1e293b;
+                            border-color: rgba(148, 163, 184, 0.25);
+                            color: #e2e8f0;
                         }
                         .zago-ta-scroll-btn:hover {
-                            background: #0f294a;
+                            background: #0E94C4;
                             color: #ffffff;
-                            border-color: #0f294a;
+                            border-color: #0E94C4;
                         }
                         .zago-ta-top-scroll {
                             flex: 1;
                             overflow-x: auto;
                             overflow-y: hidden;
-                            height: 13px;
+                            height: 12px;
                         }
                         .zago-ta-top-scroll-inner {
                             height: 1px;
                         }
+
                         .fi-ta-table {
-                            border-collapse: collapse !important;
+                            border-collapse: separate !important;
+                            border-spacing: 0 !important;
                         }
                         html:not(.dark) .fi-ta-table thead tr {
-                            background-color: #e2e8f0 !important;
+                            background: #f8fafc !important;
                         }
                         html:not(.dark) .fi-ta-header-cell {
-                            border-bottom: 1.5px solid #64748b !important;
-                            border-right: 1px solid #94a3b8 !important;
-                            font-weight: 700 !important;
-                            color: #0f172a !important;
-                        }
-                        .fi-ta-header-cell:last-child,
-                        .fi-ta-cell:last-child {
+                            border-bottom: 1px solid #e2e8f0 !important;
                             border-right: none !important;
+                            font-size: 11px !important;
+                            font-weight: 700 !important;
+                            text-transform: uppercase !important;
+                            letter-spacing: 0.055em !important;
+                            color: #475569 !important;
+                            padding-block: 0.75rem !important;
                         }
                         html:not(.dark) .fi-ta-cell {
-                            border-bottom: 1px solid #94a3b8 !important;
-                            border-right: 1px solid #cbd5e1 !important;
+                            border-bottom: 1px solid #f1f5f9 !important;
+                            border-right: none !important;
                             color: #0f172a;
                         }
                         html:not(.dark) .fi-ta-row:nth-child(odd) {
                             background-color: #ffffff !important;
                         }
                         html:not(.dark) .fi-ta-row:nth-child(even) {
-                            background-color: #f1f5f9 !important;
+                            background-color: #fafcff !important;
                         }
                         html:not(.dark) .fi-ta-row:hover {
-                            background-color: #dbeafe !important;
-                        }
-                        html:not(.dark) .fi-section {
-                            border: 1.5px solid #94a3b8 !important;
-                            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
-                        }
-                        html:not(.dark) .fi-section-header {
-                            border-bottom: 1px solid #cbd5e1 !important;
-                            background-color: #f8fafc !important;
-                        }
-                        html:not(.dark) .fi-input-wrp {
-                            border: 1px solid #94a3b8 !important;
+                            background-color: #f0f9ff !important;
                         }
 
-                        /* High-Contrast Dark Mode — every row, cell & heading crisp and readable */
-                        .dark .fi-ta-ctn {
-                            border-color: #475569 !important;
-                            background-color: #0f172a !important;
-                        }
                         .dark .fi-ta-table thead tr {
-                            background-color: #1e293b !important;
+                            background: #111f36 !important;
                         }
                         .dark .fi-ta-header-cell {
-                            border-bottom: 1.5px solid #475569 !important;
-                            border-right: 1px solid #334155 !important;
-                            color: #f8fafc !important;
+                            border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+                            border-right: none !important;
+                            font-size: 11px !important;
                             font-weight: 700 !important;
+                            text-transform: uppercase !important;
+                            letter-spacing: 0.055em !important;
+                            color: #94a3b8 !important;
+                            padding-block: 0.75rem !important;
                         }
                         .dark .fi-ta-cell {
-                            border-bottom: 1px solid #334155 !important;
-                            border-right: 1px solid #334155 !important;
+                            border-bottom: 1px solid rgba(148, 163, 184, 0.09) !important;
+                            border-right: none !important;
                             color: #f1f5f9 !important;
                         }
                         .dark .fi-ta-row:nth-child(odd) {
-                            background-color: #0f172a !important;
+                            background-color: #0d1729 !important;
                         }
                         .dark .fi-ta-row:nth-child(even) {
-                            background-color: #162238 !important;
+                            background-color: #101d33 !important;
                         }
                         .dark .fi-ta-row:hover {
-                            background-color: #1e3a5f !important;
-                        }
-                        .dark .fi-section {
-                            border: 1.5px solid #334155 !important;
-                            background-color: #0f172a !important;
-                        }
-                        .dark .fi-section-header {
-                            border-bottom: 1px solid #334155 !important;
-                            background-color: #162238 !important;
-                        }
-                        .dark .fi-input-wrp {
-                            border-color: #475569 !important;
+                            background-color: rgba(14, 148, 196, 0.14) !important;
                         }
                         .fi-ta-row {
                             transition: background-color 140ms ease;
                         }
 
-                        /* Framer Motion-style Spring Animations (GPU-accelerated, zero JS overhead) */
-                        @keyframes zagoSpringIn {
-                            0% {
-                                opacity: 0;
-                                transform: translateY(16px) scale(0.975);
-                            }
-                            70% {
-                                opacity: 1;
-                                transform: translateY(-2px) scale(1.005);
-                            }
-                            100% {
-                                opacity: 1;
-                                transform: translateY(0) scale(1);
-                            }
+                        /* Modern Elevated Form Sections & Inputs */
+                        html:not(.dark) .fi-section {
+                            background: #ffffff !important;
+                            border: 1px solid rgba(15, 23, 42, 0.08) !important;
+                            border-radius: 1rem !important;
+                            box-shadow: var(--zago-shadow-sm) !important;
+                            overflow: hidden;
+                        }
+                        html:not(.dark) .fi-section-header {
+                            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+                            background: linear-gradient(180deg, #fafcff 0%, #f8fafc 100%) !important;
+                        }
+                        .dark .fi-section {
+                            background: #0d1729 !important;
+                            border: 1px solid rgba(148, 163, 184, 0.14) !important;
+                            border-radius: 1rem !important;
+                            overflow: hidden;
+                        }
+                        .dark .fi-section-header {
+                            border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+                            background: rgba(255, 255, 255, 0.02) !important;
+                        }
+                        html:not(.dark) .fi-input-wrp {
+                            border: 1px solid #cbd5e1 !important;
+                            border-radius: 0.65rem !important;
+                            transition: border-color 150ms ease, box-shadow 150ms ease !important;
+                        }
+                        html:not(.dark) .fi-input-wrp:focus-within {
+                            border-color: #0E94C4 !important;
+                            box-shadow: 0 0 0 3px rgba(14, 148, 196, 0.15) !important;
+                        }
+                        .dark .fi-input-wrp {
+                            border: 1px solid rgba(148, 163, 184, 0.22) !important;
+                            border-radius: 0.65rem !important;
+                        }
+                        .dark .fi-input-wrp:focus-within {
+                            border-color: #38bdf8 !important;
+                            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18) !important;
                         }
 
+                        /* Modals & Slide-overs */
+                        .fi-modal-window {
+                            border-radius: 1.15rem !important;
+                            box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.32) !important;
+                        }
+                        .fi-modal-close-overlay {
+                            backdrop-filter: blur(5px);
+                            -webkit-backdrop-filter: blur(5px);
+                        }
+
+                        /* Sleek Login Screen */
+                        .fi-simple-layout {
+                            background:
+                                radial-gradient(circle at 18% 20%, rgba(14, 148, 196, 0.18), transparent 40%),
+                                radial-gradient(circle at 82% 80%, rgba(11, 47, 86, 0.15), transparent 42%),
+                                #f4f7fb !important;
+                        }
+                        .dark .fi-simple-layout {
+                            background:
+                                radial-gradient(circle at 18% 20%, rgba(14, 148, 196, 0.22), transparent 40%),
+                                radial-gradient(circle at 82% 80%, rgba(2, 132, 199, 0.18), transparent 42%),
+                                #060c18 !important;
+                        }
+                        .fi-simple-main {
+                            border-radius: 1.25rem !important;
+                            box-shadow: var(--zago-shadow-md) !important;
+                            border: 1px solid rgba(15, 23, 42, 0.08) !important;
+                        }
+
+                        /* Bento Dashboard KPI Cards & Charts (Spring Entrance + Accent Glow) */
+                        @keyframes zagoSpringIn {
+                            0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+                            100% { opacity: 1; transform: translateY(0) scale(1); }
+                        }
                         .fi-wi-widget,
                         .fi-wi-stats-overview-stat {
                             will-change: transform, opacity;
-                            animation: zagoSpringIn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+                            animation: zagoSpringIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
                         }
-                        .fi-wi-stats-overview-stat:nth-child(1) { animation-delay: 40ms; }
-                        .fi-wi-stats-overview-stat:nth-child(2) { animation-delay: 110ms; }
-                        .fi-wi-stats-overview-stat:nth-child(3) { animation-delay: 180ms; }
-                        .fi-wi-stats-overview-stat:nth-child(4) { animation-delay: 250ms; }
+                        .fi-wi-stats-overview-stat:nth-child(1) { animation-delay: 30ms; }
+                        .fi-wi-stats-overview-stat:nth-child(2) { animation-delay: 90ms; }
+                        .fi-wi-stats-overview-stat:nth-child(3) { animation-delay: 150ms; }
+                        .fi-wi-stats-overview-stat:nth-child(4) { animation-delay: 210ms; }
+                        .fi-wi-widget:nth-child(2) { animation-delay: 110ms; }
+                        .fi-wi-widget:nth-child(3) { animation-delay: 170ms; }
+                        .fi-wi-widget:nth-child(4) { animation-delay: 230ms; }
+                        .fi-wi-widget:nth-child(5) { animation-delay: 290ms; }
 
-                        .fi-wi-widget:nth-child(2) { animation-delay: 140ms; }
-                        .fi-wi-widget:nth-child(3) { animation-delay: 220ms; }
-                        .fi-wi-widget:nth-child(4) { animation-delay: 290ms; }
-                        .fi-wi-widget:nth-child(5) { animation-delay: 350ms; }
-
+                        .fi-wi-stats-overview-stat-value {
+                            font-variant-numeric: tabular-nums !important;
+                            letter-spacing: -0.03em !important;
+                            font-weight: 800 !important;
+                        }
                         html:not(.dark) .fi-wi-stats-overview-stat,
                         html:not(.dark) .fi-wi-chart {
-                            border: 1.5px solid #cbd5e1 !important;
-                            border-radius: 0.75rem !important;
-                            transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease !important;
+                            position: relative;
+                            background: #ffffff !important;
+                            border: 1px solid rgba(15, 23, 42, 0.08) !important;
+                            border-radius: 1rem !important;
+                            box-shadow: var(--zago-shadow-sm) !important;
+                            overflow: hidden;
+                            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 200ms ease !important;
                         }
                         .dark .fi-wi-stats-overview-stat,
                         .dark .fi-wi-chart {
-                            border: 1.5px solid #334155 !important;
-                            background-color: #0f172a !important;
-                            border-radius: 0.75rem !important;
+                            position: relative;
+                            background: #0d1729 !important;
+                            border: 1px solid rgba(148, 163, 184, 0.14) !important;
+                            border-radius: 1rem !important;
+                            overflow: hidden;
+                            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 200ms ease !important;
+                        }
+                        .fi-wi-stats-overview-stat::before {
+                            content: '';
+                            position: absolute;
+                            inset-inline: 0;
+                            top: 0;
+                            height: 3px;
+                            background: linear-gradient(90deg, #0E94C4, #38bdf8);
+                            opacity: 0;
+                            transition: opacity 220ms ease;
+                        }
+                        .fi-wi-stats-overview-stat:hover::before {
+                            opacity: 1;
                         }
                         .fi-wi-stats-overview-stat:hover,
                         .fi-wi-chart:hover {
-                            transform: translateY(-3px) scale(1.008);
-                            border-color: #1d4ed8 !important;
-                            box-shadow: 0 12px 24px -8px rgba(15, 41, 74, 0.16) !important;
+                            transform: translateY(-3px);
+                            border-color: rgba(14, 148, 196, 0.38) !important;
+                            box-shadow: 0 14px 30px -12px rgba(14, 148, 196, 0.24) !important;
                         }
 
                         @media (prefers-reduced-motion: reduce) {
