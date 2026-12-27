@@ -44,12 +44,18 @@
     "src": "_inter-800-normal-D1mf63XC.woff"
   },
   "resources/css/app.css": {
-    "file": "assets/app-6Z_jx_Ze.css",
+    "file": "assets/app-D6LF1nWy.css",
     "name": "app",
     "names": [
       "app.css"
     ],
     "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/js/admin-motion.js": {
+    "file": "assets/admin-motion-Cn4ieDYb.js",
+    "name": "admin-motion",
+    "src": "resources/js/admin-motion.js",
     "isEntry": true
   },
   "resources/js/app.js": {

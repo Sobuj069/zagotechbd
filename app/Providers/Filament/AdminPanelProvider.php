@@ -22,6 +22,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
@@ -51,6 +52,10 @@ class AdminPanelProvider extends PanelProvider
                 'danger' => Color::Rose,
                 'info' => Color::Cyan,
             ])
+            ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
+                fn () => view('filament.topbar-shortcuts'),
+            )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(<<<'HTML'
@@ -83,10 +88,12 @@ class AdminPanelProvider extends PanelProvider
                             display: none;
                         }
                         .fi-sidebar .zago-brand-img-dark,
+                        .fi-topbar .zago-brand-img-dark,
                         .dark .zago-brand-img-dark {
                             display: none;
                         }
                         .fi-sidebar .zago-brand-img-light,
+                        .fi-topbar .zago-brand-img-light,
                         .dark .zago-brand-img-light {
                             display: block;
                         }
@@ -115,38 +122,145 @@ class AdminPanelProvider extends PanelProvider
                             color: #f1f5f9;
                         }
 
-                        /* Frosted Glass Topbar (Light & Dark Adaptive) */
-                        html:not(.dark) .fi-topbar-ctn,
-                        html:not(.dark) .fi-topbar {
-                            background: rgba(255, 255, 255, 0.84) !important;
-                            backdrop-filter: blur(16px) saturate(160%);
-                            -webkit-backdrop-filter: blur(16px) saturate(160%);
-                            border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
-                            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03);
+                        /* Cohesive Deep Midnight Glass Topbar (Matches Sidebar + Shimmer Accent) */
+                        .fi-topbar-ctn,
+                        .fi-topbar {
+                            background:
+                                radial-gradient(ellipse 50% 120% at 22% 0%, rgba(14, 148, 196, 0.22), transparent 70%),
+                                linear-gradient(90deg, #06101f 0%, #0b2140 52%, #07162c 100%) !important;
+                            backdrop-filter: blur(18px) saturate(160%);
+                            -webkit-backdrop-filter: blur(18px) saturate(160%);
+                            border-bottom: 1.5px solid rgba(56, 189, 248, 0.28) !important;
+                            box-shadow: 0 6px 24px -10px rgba(6, 16, 31, 0.65) !important;
                         }
-                        html:not(.dark) .fi-topbar .fi-global-search-field .fi-input-wrp {
-                            background: #f1f5f9 !important;
-                            border: 1px solid rgba(15, 23, 42, 0.08) !important;
+                        .fi-topbar .fi-icon-btn,
+                        .fi-topbar .fi-topbar-open-sidebar-btn,
+                        .fi-topbar .fi-topbar-close-sidebar-btn,
+                        .fi-topbar .fi-topbar-open-collapse-sidebar-btn,
+                        .fi-topbar .fi-topbar-close-collapse-sidebar-btn,
+                        .fi-topbar .fi-icon-btn svg {
+                            color: #e2e8f0 !important;
+                        }
+                        .fi-topbar .fi-icon-btn:hover {
+                            background: rgba(255, 255, 255, 0.1) !important;
+                            color: #ffffff !important;
+                        }
+                        .fi-topbar .fi-global-search-field .fi-input-wrp {
+                            background: rgba(255, 255, 255, 0.09) !important;
+                            border: 1px solid rgba(148, 163, 184, 0.28) !important;
                             border-radius: 999px !important;
                             transition: all 180ms ease;
                         }
-                        html:not(.dark) .fi-topbar .fi-global-search-field .fi-input-wrp:focus-within {
-                            background: #ffffff !important;
-                            border-color: #0E94C4 !important;
-                            box-shadow: 0 0 0 3px rgba(14, 148, 196, 0.15) !important;
+                        .fi-topbar .fi-global-search-field .fi-input-wrp:focus-within {
+                            background: rgba(15, 23, 42, 0.85) !important;
+                            border-color: #38bdf8 !important;
+                            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25) !important;
+                        }
+                        .fi-topbar .fi-global-search-field input {
+                            color: #ffffff !important;
+                        }
+                        .fi-topbar .fi-global-search-field input::placeholder {
+                            color: #94a3b8 !important;
+                        }
+                        .fi-topbar .fi-global-search-field svg {
+                            color: #7dd3fc !important;
                         }
 
-                        .dark .fi-topbar-ctn,
-                        .dark .fi-topbar {
-                            background: rgba(9, 17, 34, 0.84) !important;
-                            backdrop-filter: blur(16px) saturate(160%);
-                            -webkit-backdrop-filter: blur(16px) saturate(160%);
-                            border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+                        /* Topbar Quick Shortcut Pills + Keyboard Keycaps */
+                        .zago-topbar-shortcuts {
+                            display: none;
+                            align-items: center;
+                            gap: 8px;
+                            margin-right: 12px;
                         }
-                        .dark .fi-topbar .fi-global-search-field .fi-input-wrp {
-                            background: rgba(255, 255, 255, 0.06) !important;
-                            border: 1px solid rgba(148, 163, 184, 0.18) !important;
-                            border-radius: 999px !important;
+                        @media (min-width: 1024px) {
+                            .zago-topbar-shortcuts {
+                                display: flex;
+                            }
+                        }
+                        .zago-hide-lg {
+                            display: none !important;
+                        }
+                        @media (min-width: 1280px) {
+                            .zago-hide-lg {
+                                display: inline-flex !important;
+                            }
+                        }
+                        .zago-shortcut-pill {
+                            display: inline-flex;
+                            align-items: center;
+                            gap: 6px;
+                            padding: 5px 10px;
+                            border-radius: 999px;
+                            background: rgba(255, 255, 255, 0.08);
+                            border: 1px solid rgba(148, 163, 184, 0.24);
+                            color: #e2e8f0;
+                            font-size: 12px;
+                            font-weight: 600;
+                            text-decoration: none;
+                            white-space: nowrap;
+                            cursor: pointer;
+                            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+                        }
+                        .zago-shortcut-pill:hover {
+                            background: rgba(56, 189, 248, 0.18);
+                            border-color: rgba(56, 189, 248, 0.55);
+                            color: #ffffff;
+                            box-shadow: 0 4px 14px -4px rgba(14, 148, 196, 0.45);
+                        }
+                        .zago-shortcut-cta {
+                            background: linear-gradient(135deg, #0E94C4 0%, #0284c7 100%);
+                            border-color: rgba(125, 211, 252, 0.45);
+                            color: #ffffff;
+                            box-shadow: 0 2px 10px rgba(14, 148, 196, 0.4);
+                        }
+                        .zago-shortcut-cta:hover {
+                            background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
+                            border-color: #7dd3fc;
+                        }
+                        .zago-shortcut-store {
+                            background: rgba(16, 185, 129, 0.15);
+                            border-color: rgba(52, 211, 153, 0.38);
+                            color: #a7f3d0;
+                        }
+                        .zago-shortcut-store:hover {
+                            background: rgba(16, 185, 129, 0.28);
+                            border-color: #34d399;
+                            color: #ffffff;
+                        }
+                        .zago-shortcut-search-hint {
+                            padding: 5px 8px;
+                            background: rgba(255, 255, 255, 0.06);
+                        }
+                        .zago-sp-icon {
+                            width: 14px;
+                            height: 14px;
+                            flex-shrink: 0;
+                        }
+                        .zago-sp-badge {
+                            min-width: 18px;
+                            height: 18px;
+                            padding: 0 5px;
+                            border-radius: 999px;
+                            background: #f59e0b;
+                            color: #091526;
+                            font-size: 10px;
+                            font-weight: 800;
+                            display: inline-flex;
+                            align-items: center;
+                            justify-content: center;
+                            line-height: 1;
+                        }
+                        .zago-kbd {
+                            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                            font-size: 10px;
+                            font-weight: 700;
+                            padding: 1px 5px;
+                            border-radius: 4px;
+                            background: rgba(2, 6, 23, 0.45);
+                            border: 1px solid rgba(255, 255, 255, 0.2);
+                            color: #bae6fd;
+                            line-height: 1.3;
                         }
 
                         /* Premium Midnight Glass Sidebar */
@@ -309,27 +423,27 @@ class AdminPanelProvider extends PanelProvider
                             box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.32) !important;
                         }
 
-                        /* Modern Structured SaaS Tables (Clean Crisp Borders Where Needed) */
+                        /* Modern Structured SaaS Tables (Bold Crisp Dark Borders) */
                         html:not(.dark) .fi-ta-ctn {
                             background: #ffffff !important;
-                            border: 1px solid #cbd5e1 !important;
+                            border: 2px solid #475569 !important;
                             border-radius: 1rem !important;
                             overflow: visible !important;
                             box-shadow: var(--zago-shadow-sm) !important;
                         }
                         .dark .fi-ta-ctn {
                             background: #0d1729 !important;
-                            border: 1px solid #334155 !important;
+                            border: 1.5px solid #64748b !important;
                             border-radius: 1rem !important;
                             overflow: visible !important;
                             box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.5) !important;
                         }
                         .fi-ta-header-toolbar {
                             padding: 0.85rem 1.15rem !important;
-                            border-bottom: 1px solid #e2e8f0 !important;
+                            border-bottom: 1.5px solid #64748b !important;
                         }
                         .dark .fi-ta-header-toolbar {
-                            border-bottom-color: #334155 !important;
+                            border-bottom-color: #475569 !important;
                         }
                         .fi-ta-content-ctn {
                             overflow-x: auto !important;
@@ -421,21 +535,21 @@ class AdminPanelProvider extends PanelProvider
                             border-collapse: collapse !important;
                         }
                         html:not(.dark) .fi-ta-table thead tr {
-                            background: #f1f5f9 !important;
+                            background: #e2e8f0 !important;
                         }
                         html:not(.dark) .fi-ta-header-cell {
-                            border-bottom: 1.5px solid #cbd5e1 !important;
-                            border-right: 1px solid #e2e8f0 !important;
+                            border-bottom: 2px solid #475569 !important;
+                            border-right: 1.5px solid #64748b !important;
                             font-size: 11px !important;
-                            font-weight: 700 !important;
+                            font-weight: 800 !important;
                             text-transform: uppercase !important;
                             letter-spacing: 0.055em !important;
-                            color: #334155 !important;
+                            color: #0f172a !important;
                             padding-block: 0.75rem !important;
                         }
                         html:not(.dark) .fi-ta-cell {
-                            border-bottom: 1px solid #e2e8f0 !important;
-                            border-right: 1px solid #eef2f6 !important;
+                            border-bottom: 1.5px solid #64748b !important;
+                            border-right: 1.5px solid #94a3b8 !important;
                             color: #0f172a;
                         }
                         .fi-ta-header-cell:last-child,
@@ -456,21 +570,21 @@ class AdminPanelProvider extends PanelProvider
                         }
 
                         .dark .fi-ta-table thead tr {
-                            background: #13223b !important;
+                            background: #162642 !important;
                         }
                         .dark .fi-ta-header-cell {
-                            border-bottom: 1.5px solid #334155 !important;
-                            border-right: 1px solid rgba(148, 163, 184, 0.16) !important;
+                            border-bottom: 2px solid #64748b !important;
+                            border-right: 1.5px solid #475569 !important;
                             font-size: 11px !important;
-                            font-weight: 700 !important;
+                            font-weight: 800 !important;
                             text-transform: uppercase !important;
                             letter-spacing: 0.055em !important;
-                            color: #cbd5e1 !important;
+                            color: #f8fafc !important;
                             padding-block: 0.75rem !important;
                         }
                         .dark .fi-ta-cell {
-                            border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
-                            border-right: 1px solid rgba(148, 163, 184, 0.10) !important;
+                            border-bottom: 1.5px solid #475569 !important;
+                            border-right: 1px solid #334155 !important;
                             color: #f1f5f9 !important;
                         }
                         .dark .fi-ta-row:nth-child(odd) {
@@ -555,59 +669,16 @@ class AdminPanelProvider extends PanelProvider
                             border: 1px solid rgba(15, 23, 42, 0.08) !important;
                         }
 
-                        /* Framer Motion Spring Physics Suite (Full Admin Panel: Pages, Tabs, Tables, Rows, Modals, Widgets) */
-                        @keyframes zagoSpringIn {
-                            0% { opacity: 0; transform: translateY(16px) scale(0.98); }
-                            65% { opacity: 1; transform: translateY(-2px) scale(1.004); }
-                            100% { opacity: 1; transform: translateY(0) scale(1); }
-                        }
-                        @keyframes zagoRowSlide {
-                            0% { opacity: 0; transform: translateX(-8px); }
-                            100% { opacity: 1; transform: translateX(0); }
-                        }
+                        /* Modals & Dropdowns Pop-in (while real Framer Motion JS handles cards, tables, rows, buttons & shortcuts) */
                         @keyframes zagoModalPop {
                             0% { opacity: 0; transform: translateY(12px) scale(0.95); }
                             70% { opacity: 1; transform: translateY(-1px) scale(1.008); }
                             100% { opacity: 1; transform: translateY(0) scale(1); }
                         }
-
-                        .fi-header {
-                            animation: zagoSpringIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
-                        }
-                        .fi-tabs {
-                            animation: zagoSpringIn 400ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
-                        }
-                        .fi-ta-ctn,
-                        .fi-section {
-                            animation: zagoSpringIn 460ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
-                        }
                         .fi-modal-window,
                         .fi-dropdown-panel {
                             animation: zagoModalPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
                         }
-                        .fi-ta-row.zago-motion-row {
-                            animation: zagoRowSlide 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-                        }
-                        .fi-sidebar-item-btn:hover {
-                            transform: translateX(4px);
-                        }
-                        .fi-sidebar-item-btn:active {
-                            transform: translateX(2px) scale(0.98);
-                        }
-
-                        .fi-wi-widget,
-                        .fi-wi-stats-overview-stat {
-                            will-change: transform, opacity;
-                            animation: zagoSpringIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
-                        }
-                        .fi-wi-stats-overview-stat:nth-child(1) { animation-delay: 40ms; }
-                        .fi-wi-stats-overview-stat:nth-child(2) { animation-delay: 100ms; }
-                        .fi-wi-stats-overview-stat:nth-child(3) { animation-delay: 160ms; }
-                        .fi-wi-stats-overview-stat:nth-child(4) { animation-delay: 220ms; }
-                        .fi-wi-widget:nth-child(2) { animation-delay: 120ms; }
-                        .fi-wi-widget:nth-child(3) { animation-delay: 180ms; }
-                        .fi-wi-widget:nth-child(4) { animation-delay: 240ms; }
-                        .fi-wi-widget:nth-child(5) { animation-delay: 300ms; }
 
                         .fi-wi-stats-overview-stat-value {
                             font-variant-numeric: tabular-nums !important;
@@ -618,20 +689,20 @@ class AdminPanelProvider extends PanelProvider
                         html:not(.dark) .fi-wi-chart {
                             position: relative;
                             background: #ffffff !important;
-                            border: 1px solid #cbd5e1 !important;
+                            border: 1.5px solid #94a3b8 !important;
                             border-radius: 1rem !important;
                             box-shadow: var(--zago-shadow-sm) !important;
                             overflow: hidden;
-                            transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease, border-color 200ms ease !important;
+                            transition: box-shadow 220ms ease, border-color 200ms ease !important;
                         }
                         .dark .fi-wi-stats-overview-stat,
                         .dark .fi-wi-chart {
                             position: relative;
                             background: #0d1729 !important;
-                            border: 1px solid #334155 !important;
+                            border: 1.5px solid #475569 !important;
                             border-radius: 1rem !important;
                             overflow: hidden;
-                            transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease, border-color 200ms ease !important;
+                            transition: box-shadow 220ms ease, border-color 200ms ease !important;
                         }
                         .fi-wi-stats-overview-stat::before {
                             content: '';
@@ -672,7 +743,8 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
-                fn (): HtmlString => new HtmlString(<<<'HTML'
+                fn (): HtmlString => new HtmlString(
+                    Vite::withEntryPoints(['resources/js/admin-motion.js'])->toHtml().<<<'HTML'
                     <script>
                         (function () {
                             let activeEl = null, startX = 0, startScroll = 0, moved = false;
@@ -787,29 +859,15 @@ class AdminPanelProvider extends PanelProvider
                                 });
                             }
 
-                            function animateRows() {
-                                if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-                                document.querySelectorAll('.fi-ta-table tbody tr.fi-ta-row:not([data-zago-animated])').forEach((row, idx) => {
-                                    row.setAttribute('data-zago-animated', '1');
-                                    row.style.animationDelay = Math.min(idx, 12) * 24 + 'ms';
-                                    row.classList.add('zago-motion-row');
-                                });
-                            }
-
-                            const scheduleEnhance = () => requestAnimationFrame(() => {
-                                enhanceTables();
-                                animateRows();
-                            });
+                            const scheduleEnhance = () => requestAnimationFrame(enhanceTables);
                             document.addEventListener('DOMContentLoaded', scheduleEnhance);
                             document.addEventListener('livewire:navigated', scheduleEnhance);
                             window.addEventListener('resize', scheduleEnhance);
-                            setInterval(() => {
-                                enhanceTables();
-                                animateRows();
-                            }, 900);
+                            setInterval(enhanceTables, 900);
                         })();
                     </script>
-                HTML),
+                HTML
+                ),
             )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
