@@ -304,4 +304,70 @@ class CustomerCourierLeadTest extends TestCase
             ->assertOk()
             ->assertSee('layout-a4');
     }
+
+    public function test_order_confirmation_shows_thank_you_invoice_and_order_id_auto_syncs_courier_status(): void
+    {
+        Http::fake([
+            'portal.packzy.com/api/v1/status_by_cid/991122' => Http::response([
+                'status' => 200,
+                'delivery_status' => 'in_transit',
+            ]),
+        ]);
+
+        SiteSetting::setMany([
+            'steadfast_enabled' => '1',
+            'steadfast_api_key' => 'sf-track-key',
+            'steadfast_secret_key' => 'sf-track-secret',
+        ]);
+
+        $order = Order::query()->create([
+            'customer_name' => 'Arafat Rahman',
+            'customer_email' => 'arafat@example.com',
+            'customer_phone' => '01711220099',
+            'shipping_address' => 'Road 9, Uttara',
+            'city' => 'Dhaka',
+            'postal_code' => '1230',
+            'payment_method' => PaymentMethod::Cod,
+            'payment_status' => PaymentStatus::Unpaid,
+            'status' => OrderStatus::Shipped,
+            'courier_provider' => 'steadfast',
+            'courier_consignment_id' => '991122',
+            'courier_tracking_code' => 'STF-LIVE-99',
+            'courier_status' => 'in_review',
+            'subtotal' => 5000,
+            'shipping_cost' => 60,
+            'discount' => 500,
+            'coupon_code' => 'ZAGO500',
+            'total' => 4560,
+        ]);
+
+        $order->items()->create([
+            'product_name' => 'Logitech MX Master 3S',
+            'product_sku' => 'LOG-MX3S',
+            'unit_price' => 5000,
+            'quantity' => 1,
+            'line_total' => 5000,
+        ]);
+
+        $this->get(route('order.confirmation', $order))
+            ->assertOk()
+            ->assertSee('Thank You! Order Confirmed')
+            ->assertSee($order->order_number)
+            ->assertSee('Arafat Rahman')
+            ->assertSee('01711220099')
+            ->assertSee('ZAGO500')
+            ->assertSee('Print Invoice')
+            ->assertSee('Track This Order');
+
+        // Customer enters Order ID in lowercase WITHOUT ?refresh=1 — should auto-sync live courier status!
+        $this->get('/track-order?order_number='.strtolower($order->order_number))
+            ->assertOk()
+            ->assertSee($order->order_number)
+            ->assertSee('Steadfast Courier')
+            ->assertSee('In Transit')
+            ->assertSee('991122')
+            ->assertSee('STF-LIVE-99');
+
+        $this->assertSame('in_transit', $order->fresh()->courier_status);
+    }
 }

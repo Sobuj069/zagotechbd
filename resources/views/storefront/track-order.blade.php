@@ -8,7 +8,7 @@
             <h1 class="ryans-section-tag">Track Order</h1>
             @auth
                 <a href="{{ route('customer.account') }}" class="text-xs font-semibold text-[#5EA632] hover:underline pb-1.5">My Orders Dashboard &rarr;</a>
-            @endguest
+            @endauth
         </div>
 
         <div class="bg-white rounded-md border border-neutral-200 shadow-xs p-5 sm:p-6">
@@ -109,11 +109,11 @@
                         @if($order->courier_provider && $order->courier_consignment_id)
                             <div class="rounded-md border-2 border-[#0f294a] bg-slate-50 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                                 <div class="space-y-1 text-xs">
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
                                         <span class="px-2 py-0.5 rounded bg-[#0f294a] text-white font-bold uppercase tracking-wider text-[10px]">
                                             {{ $courierLabel ?? ucfirst($order->courier_provider) }}
                                         </span>
-                                        <span class="font-bold text-neutral-800">Status: {{ ucwords(str_replace('_', ' ', (string) ($order->courier_status ?: 'Dispatched'))) }}</span>
+                                        <span class="font-bold text-neutral-800">Courier Status: {{ ucwords(str_replace('_', ' ', (string) ($order->courier_status ?: 'Dispatched'))) }}</span>
                                     </div>
                                     <p class="text-neutral-600">
                                         Consignment ID: <strong class="text-neutral-950">{{ $order->courier_consignment_id }}</strong>
@@ -140,6 +140,16 @@
                                         </a>
                                     @endif
                                 </div>
+                            </div>
+                        @else
+                            <div class="rounded-md border border-sky-200 bg-sky-50 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-sky-900">
+                                <div>
+                                    <p class="font-extrabold">Courier Status: Waiting for dispatch</p>
+                                    <p class="text-sky-800 mt-0.5">Your order is being prepared. Once handed over to Steadfast or Pathao, live courier tracking will appear right here automatically.</p>
+                                </div>
+                                <a href="{{ route('order.confirmation', $order) }}" class="shrink-0 px-3 py-1.5 rounded bg-white border border-sky-300 font-bold text-[#0B2F56] hover:bg-sky-100 transition">
+                                    View Invoice &rarr;
+                                </a>
                             </div>
                         @endif
 

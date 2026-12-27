@@ -17,7 +17,9 @@ use App\Services\CourierManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -260,11 +262,14 @@ class CheckoutController extends Controller
         $syncMessage = null;
 
         if ($query !== '') {
+            $normalizedQuery = Str::upper($query);
             $builder = Order::query()
                 ->with('items')
-                ->where(function ($q) use ($query): void {
+                ->where(function ($q) use ($query, $normalizedQuery): void {
                     $q->where('order_number', $query)
+                        ->orWhere('order_number', $normalizedQuery)
                         ->orWhere('courier_tracking_code', $query)
+                        ->orWhere('courier_tracking_code', $normalizedQuery)
                         ->orWhere('courier_consignment_id', $query);
                 });
 
@@ -278,10 +283,18 @@ class CheckoutController extends Controller
             $order = $builder->first();
 
             if ($order) {
-                if ($request->boolean('refresh') && $order->courier_consignment_id) {
+                $cacheKey = 'courier_auto_sync_'.$order->id;
+                $shouldAutoSync = $order->courier_consignment_id && ($request->boolean('refresh') || ! Cache::has($cacheKey));
+
+                if ($shouldAutoSync) {
                     $sync = $this->couriers->syncStatus($order);
-                    $order->refresh();
-                    $syncMessage = $sync['message'] ?? null;
+                    if ($sync['success'] ?? false) {
+                        $order->refresh();
+                        Cache::put($cacheKey, true, now()->addMinutes(2));
+                    }
+                    if ($request->boolean('refresh')) {
+                        $syncMessage = $sync['message'] ?? null;
+                    }
                 }
 
                 $courierTrackingUrl = $this->couriers->trackingUrl($order);
