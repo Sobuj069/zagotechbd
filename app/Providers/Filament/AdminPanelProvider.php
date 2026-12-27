@@ -43,6 +43,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarWidth('15.5rem')
             ->defaultThemeMode(ThemeMode::Light)
             ->sidebarCollapsibleOnDesktop()
+            ->spa()
             ->login()
             ->colors([
                 'primary' => Color::Zinc,
@@ -59,6 +60,13 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString(<<<'HTML'
+                    <script>
+                        try {
+                            if (localStorage.getItem('filament:sidebar:open') === 'false') {
+                                document.documentElement.classList.add('zago-sb-collapsed');
+                            }
+                        } catch (e) {}
+                    </script>
                     <style>
                         /* Authentic Clean Brand Logo (Auto switches dark/light cleanly) */
                         .zago-admin-brand {
@@ -99,14 +107,18 @@ class AdminPanelProvider extends PanelProvider
                                 margin-bottom: -1px !important;
                                 box-sizing: border-box !important;
                                 flex-shrink: 0 !important;
-                                transition: width 180ms ease;
                             }
-                            body:has(.fi-sidebar:not(.fi-sidebar-open)) .fi-topbar-start {
+                            /* Paint sidebar immediately on Frame 1 (no Alpine hydration flash/delay) */
+                            html:not(.zago-sb-collapsed) .fi-sidebar {
+                                width: var(--sidebar-width, 15.5rem) !important;
+                                transform: translateX(0) !important;
+                            }
+                            html.zago-sb-collapsed .fi-topbar-start {
                                 width: var(--collapsed-sidebar-width, 4.5rem) !important;
                                 justify-content: center;
                                 padding-inline: 0.5rem !important;
                             }
-                            body:has(.fi-sidebar:not(.fi-sidebar-open)) .fi-topbar-start .fi-logo {
+                            html.zago-sb-collapsed .fi-topbar-start .fi-logo {
                                 display: none !important;
                             }
                             .fi-topbar-start .zago-brand-img-dark {
@@ -712,11 +724,34 @@ class AdminPanelProvider extends PanelProvider
                                 });
                             }
 
-                            const scheduleEnhance = () => requestAnimationFrame(enhanceTables);
+                            function syncSidebarState() {
+                                try {
+                                    const store = window.Alpine && window.Alpine.store && window.Alpine.store('sidebar');
+                                    const isCollapsed = store
+                                        ? !store.isOpen
+                                        : localStorage.getItem('filament:sidebar:open') === 'false';
+                                    document.documentElement.classList.toggle('zago-sb-collapsed', isCollapsed);
+                                } catch (e) {}
+                            }
+
+                            document.addEventListener('click', (e) => {
+                                if (e.target.closest('.fi-topbar-open-collapse-sidebar-btn, .fi-topbar-close-collapse-sidebar-btn')) {
+                                    setTimeout(syncSidebarState, 10);
+                                }
+                            });
+
+                            const scheduleEnhance = () => requestAnimationFrame(() => {
+                                enhanceTables();
+                                syncSidebarState();
+                            });
                             document.addEventListener('DOMContentLoaded', scheduleEnhance);
+                            document.addEventListener('alpine:initialized', syncSidebarState);
                             document.addEventListener('livewire:navigated', scheduleEnhance);
                             window.addEventListener('resize', scheduleEnhance);
-                            setInterval(enhanceTables, 900);
+                            setInterval(() => {
+                                enhanceTables();
+                                syncSidebarState();
+                            }, 900);
                         })();
                     </script>
                 HTML
