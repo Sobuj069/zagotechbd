@@ -567,7 +567,7 @@
     </div>
 
     @if(session('success'))
-        <div class="max-w-[1380px] mx-auto w-full px-3 sm:px-5 mt-3">
+        <div class="no-print max-w-[1380px] mx-auto w-full px-3 sm:px-5 mt-3">
             <div class="rounded bg-emerald-50 border border-[#72BF44] px-4 py-2.5 text-sm text-neutral-900 flex items-center justify-between gap-4">
                 <span class="flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-[#72BF44]"></span>
@@ -579,7 +579,7 @@
     @endif
 
     @if(session('error'))
-        <div class="max-w-[1380px] mx-auto w-full px-3 sm:px-5 mt-3">
+        <div class="no-print max-w-[1380px] mx-auto w-full px-3 sm:px-5 mt-3">
             <div class="rounded bg-red-50 border border-[#DC3545] px-4 py-2.5 text-sm text-red-800">
                 {{ session('error') }}
             </div>

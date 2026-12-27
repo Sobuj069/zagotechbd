@@ -351,12 +351,12 @@ class CustomerCourierLeadTest extends TestCase
 
         $this->get(route('order.confirmation', $order))
             ->assertOk()
-            ->assertSee('Thank You! Order Confirmed')
+            ->assertSee('Thank You! Your Order is Confirmed')
             ->assertSee($order->order_number)
             ->assertSee('Arafat Rahman')
             ->assertSee('01711220099')
             ->assertSee('ZAGO500')
-            ->assertSee('Print Invoice')
+            ->assertSee('Print / Save Invoice PDF')
             ->assertSee('Track This Order');
 
         // Customer enters Order ID in lowercase WITHOUT ?refresh=1 — should auto-sync live courier status!

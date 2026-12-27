@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Invoice ({{ strtoupper($paper) }}) — {{ $siteName }}</title>
     <style>
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
         body {
             margin: 0;
             padding: 18px;
@@ -65,27 +69,20 @@
         .inv-header {
             display: flex;
             justify-content: space-between;
-            align-items: flex-start;
+            align-items: center;
             gap: 12px;
-            padding-bottom: 10px;
-            border-bottom: 3px solid #0b1f3a;
+            background: #0b1f3a;
+            color: #ffffff;
+            padding: {{ $paper === 'a5' ? '9px 11px' : '13px 16px' }};
+            border-radius: 5px;
         }
-        .inv-brand {
-            font-size: {{ $paper === 'a5' ? '18px' : '24px' }};
-            font-weight: 900;
-            font-style: italic;
-            letter-spacing: -0.02em;
-            color: #0b1f3a;
-            margin: 0;
-        }
-        .inv-brand span { color: #0E94C4; }
-        .inv-sub { font-size: {{ $paper === 'a5' ? '8.5px' : '10.5px' }}; color: #475569; line-height: 1.4; margin-top: 3px; }
+        .inv-sub { font-size: {{ $paper === 'a5' ? '8.5px' : '10.5px' }}; color: #e2e8f0; line-height: 1.4; margin-top: 3px; }
         .inv-title-box { text-align: right; }
         .inv-title {
             font-size: {{ $paper === 'a5' ? '16px' : '22px' }};
             font-weight: 900;
             letter-spacing: 0.08em;
-            color: #0b1f3a;
+            color: #7dd3fc;
             margin: 0;
         }
         .inv-status {
@@ -249,7 +246,7 @@
         <section class="invoice-page">
             <header class="inv-header">
                 <div>
-                    <img src="{{ \App\Models\SiteSetting::mediaUrl('site_logo') ?: asset('images/brand/zagotechbd-logo-dark.svg') }}" alt="{{ $siteName }}" style="height: {{ $paper === 'a5' ? '26px' : '36px' }}; width: auto; max-width: 210px; object-fit: contain; display: block; margin-bottom: 4px;">
+                    <img src="{{ \App\Models\SiteSetting::mediaUrl('site_logo') ?: asset('images/brand/zagotechbd-logo-light.svg') }}" alt="{{ $siteName }}" style="height: {{ $paper === 'a5' ? '26px' : '36px' }}; width: auto; max-width: 210px; object-fit: contain; display: block; margin-bottom: 4px;">
                     <div class="inv-sub">
                         {{ $siteTagline }}<br>
                         {{ $headOffice }}<br>
