@@ -262,15 +262,16 @@ class CheckoutController extends Controller
         $syncMessage = null;
 
         if ($query !== '') {
-            $normalizedQuery = Str::upper($query);
+            $cleanQuery = trim((string) preg_replace('/^[#\s"\']+|[\s.,;:!?"\']+$/u', '', $query));
+            $normalizedQuery = Str::upper($cleanQuery);
             $builder = Order::query()
                 ->with('items')
-                ->where(function ($q) use ($query, $normalizedQuery): void {
-                    $q->where('order_number', $query)
+                ->where(function ($q) use ($cleanQuery, $normalizedQuery): void {
+                    $q->where('order_number', $cleanQuery)
                         ->orWhere('order_number', $normalizedQuery)
-                        ->orWhere('courier_tracking_code', $query)
+                        ->orWhere('courier_tracking_code', $cleanQuery)
                         ->orWhere('courier_tracking_code', $normalizedQuery)
-                        ->orWhere('courier_consignment_id', $query);
+                        ->orWhere('courier_consignment_id', $cleanQuery);
                 });
 
             if ($phone !== '') {

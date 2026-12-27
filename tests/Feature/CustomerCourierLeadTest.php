@@ -359,8 +359,8 @@ class CustomerCourierLeadTest extends TestCase
             ->assertSee('Print / Save Invoice PDF')
             ->assertSee('Track This Order');
 
-        // Customer enters Order ID in lowercase WITHOUT ?refresh=1 — should auto-sync live courier status!
-        $this->get('/track-order?order_number='.strtolower($order->order_number))
+        // Customer enters Order ID in lowercase with trailing dot — should still match & auto-sync!
+        $this->get('/track-order?order_number='.urlencode(strtolower($order->order_number).'.'))
             ->assertOk()
             ->assertSee($order->order_number)
             ->assertSee('Steadfast Courier')
