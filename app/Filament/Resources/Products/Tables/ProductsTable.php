@@ -12,7 +12,9 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -279,69 +281,67 @@ class ProductsTable
                             $livewire->redirect($target);
                         }
                     }),
+                BulkAction::make('bulk_assign_sections')
+                    ->label('Add to Section')
+                    ->icon('heroicon-o-squares-plus')
+                    ->color('success')
+                    ->visible(fn (): bool => Schema::hasTable('home_sections'))
+                    ->modalHeading('Assign Selected Products to Homepage Section(s)')
+                    ->modalDescription('Check the sections where you want these selected products to appear.')
+                    ->schema([
+                        CheckboxList::make('section_ids')
+                            ->label('Choose Page Section(s)')
+                            ->required()
+                            ->columns(2)
+                            ->options(fn (): array => HomeSection::query()->ordered()->pluck('title', 'id')->all()),
+                        Radio::make('mode')
+                            ->label('Action')
+                            ->options([
+                                'attach' => 'Add to checked sections (keep existing sections)',
+                                'replace' => 'Replace (put ONLY in checked sections)',
+                                'detach' => 'Remove from checked sections',
+                            ])
+                            ->default('attach')
+                            ->required(),
+                    ])
+                    ->action(function (Collection $records, array $data, $livewire): void {
+                        $sectionIds = array_values(array_map('intval', $data['section_ids'] ?? []));
+                        $mode = (string) ($data['mode'] ?? 'attach');
+                        $productIds = $records->pluck('id')->all();
+
+                        if ($mode === 'replace') {
+                            foreach ($records as $record) {
+                                $record->homeSections()->sync($sectionIds);
+                            }
+                            $message = $records->count().' product(s) moved to '.count($sectionIds).' section(s)';
+                        } elseif ($mode === 'detach') {
+                            foreach ($sectionIds as $sectionId) {
+                                $section = HomeSection::query()->find($sectionId);
+                                $section?->products()->detach($productIds);
+                            }
+                            $message = $records->count().' product(s) removed from '.count($sectionIds).' section(s)';
+                        } else {
+                            foreach ($sectionIds as $sectionId) {
+                                $section = HomeSection::query()->find($sectionId);
+                                $section?->products()->syncWithoutDetaching($productIds);
+                            }
+                            $message = $records->count().' product(s) added to '.count($sectionIds).' section(s)';
+                        }
+
+                        Notification::make()
+                            ->title($message)
+                            ->success()
+                            ->send();
+
+                        if (method_exists($livewire, 'redirect')) {
+                            $referer = request()->header('Referer');
+                            $target = ($referer && ! str_contains($referer, 'livewire'))
+                                ? $referer
+                                : ProductResource::getUrl('index');
+                            $livewire->redirect($target);
+                        }
+                    }),
                 BulkActionGroup::make([
-                    BulkAction::make('bulk_assign_sections')
-                        ->label('Assign to Section(s)')
-                        ->icon('heroicon-o-plus-circle')
-                        ->color('primary')
-                        ->visible(fn (): bool => Schema::hasTable('home_sections'))
-                        ->schema([
-                            Select::make('section_ids')
-                                ->label('Select Page Section(s)')
-                                ->multiple()
-                                ->required()
-                                ->preload()
-                                ->searchable()
-                                ->options(fn (): array => HomeSection::query()->ordered()->pluck('title', 'id')->all()),
-                        ])
-                        ->action(function (Collection $records, array $data): void {
-                            $sectionIds = array_values(array_map('intval', $data['section_ids'] ?? []));
-                            $productIds = $records->pluck('id')->all();
-
-                            foreach ($sectionIds as $sectionId) {
-                                $section = HomeSection::query()->find($sectionId);
-                                if (! $section) {
-                                    continue;
-                                }
-                                $section->products()->syncWithoutDetaching($productIds);
-                            }
-
-                            Notification::make()
-                                ->title($records->count().' product(s) assigned to '.count($sectionIds).' section(s)')
-                                ->success()
-                                ->send();
-                        }),
-                    BulkAction::make('bulk_remove_sections')
-                        ->label('Remove from Section(s)')
-                        ->icon('heroicon-o-minus-circle')
-                        ->color('warning')
-                        ->visible(fn (): bool => Schema::hasTable('home_sections'))
-                        ->schema([
-                            Select::make('section_ids')
-                                ->label('Select Page Section(s) to Remove From')
-                                ->multiple()
-                                ->required()
-                                ->preload()
-                                ->searchable()
-                                ->options(fn (): array => HomeSection::query()->ordered()->pluck('title', 'id')->all()),
-                        ])
-                        ->action(function (Collection $records, array $data): void {
-                            $sectionIds = array_values(array_map('intval', $data['section_ids'] ?? []));
-                            $productIds = $records->pluck('id')->all();
-
-                            foreach ($sectionIds as $sectionId) {
-                                $section = HomeSection::query()->find($sectionId);
-                                if (! $section) {
-                                    continue;
-                                }
-                                $section->products()->detach($productIds);
-                            }
-
-                            Notification::make()
-                                ->title($records->count().' product(s) removed from selected section(s)')
-                                ->success()
-                                ->send();
-                        }),
                     BulkAction::make('bulk_print_barcodes')
                         ->label('Print Barcodes')
                         ->icon('heroicon-o-qr-code')

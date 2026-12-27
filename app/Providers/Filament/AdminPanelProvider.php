@@ -157,42 +157,86 @@ class AdminPanelProvider extends PanelProvider
                         .fi-ta-ctn {
                             border: 1.5px solid #64748b !important;
                             border-radius: 0.5rem !important;
-                            overflow-x: auto !important;
-                            overflow-y: visible !important;
+                            overflow: visible !important;
                             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
                         }
-                        .fi-ta-content-ctn,
-                        .fi-ta-content {
+                        .fi-ta-content-ctn {
                             overflow-x: auto !important;
+                            overflow-y: visible !important;
                             -webkit-overflow-scrolling: touch;
                             cursor: grab;
+                            max-width: 100%;
                         }
-                        .fi-ta-content-ctn.is-dragging,
-                        .fi-ta-content.is-dragging {
+                        .fi-ta-content-ctn.is-dragging {
                             cursor: grabbing !important;
-                            user-select: none;
+                            user-select: none !important;
+                            -webkit-user-select: none !important;
+                        }
+                        .fi-ta-content-ctn.is-dragging * {
+                            user-select: none !important;
+                            -webkit-user-select: none !important;
+                            pointer-events: none;
                         }
                         .fi-ta-content-ctn::-webkit-scrollbar,
-                        .fi-ta-content::-webkit-scrollbar,
-                        .fi-ta-ctn::-webkit-scrollbar {
-                            height: 10px;
+                        .zago-ta-top-scroll::-webkit-scrollbar {
+                            height: 11px;
                         }
                         .fi-ta-content-ctn::-webkit-scrollbar-track,
-                        .fi-ta-content::-webkit-scrollbar-track,
-                        .fi-ta-ctn::-webkit-scrollbar-track {
+                        .zago-ta-top-scroll::-webkit-scrollbar-track {
                             background: #e2e8f0;
                             border-radius: 999px;
                         }
                         .fi-ta-content-ctn::-webkit-scrollbar-thumb,
-                        .fi-ta-content::-webkit-scrollbar-thumb,
-                        .fi-ta-ctn::-webkit-scrollbar-thumb {
-                            background: #64748b;
+                        .zago-ta-top-scroll::-webkit-scrollbar-thumb {
+                            background: #475569;
                             border-radius: 999px;
+                            border: 2px solid #e2e8f0;
                         }
                         .fi-ta-content-ctn::-webkit-scrollbar-thumb:hover,
-                        .fi-ta-content::-webkit-scrollbar-thumb:hover,
-                        .fi-ta-ctn::-webkit-scrollbar-thumb:hover {
+                        .zago-ta-top-scroll::-webkit-scrollbar-thumb:hover {
                             background: #0f294a;
+                        }
+                        .zago-ta-scroll-bar {
+                            display: flex;
+                            align-items: center;
+                            gap: 6px;
+                            padding: 4px 8px;
+                            background: #f1f5f9;
+                            border-bottom: 1px solid #cbd5e1;
+                        }
+                        .dark .zago-ta-scroll-bar {
+                            background: #162238;
+                            border-bottom-color: #334155;
+                        }
+                        .zago-ta-scroll-btn {
+                            width: 24px;
+                            height: 20px;
+                            border-radius: 4px;
+                            border: 1px solid #94a3b8;
+                            background: #ffffff;
+                            color: #0f294a;
+                            font-weight: 800;
+                            font-size: 14px;
+                            line-height: 1;
+                            display: inline-flex;
+                            align-items: center;
+                            justify-content: center;
+                            cursor: pointer;
+                            flex-shrink: 0;
+                        }
+                        .zago-ta-scroll-btn:hover {
+                            background: #0f294a;
+                            color: #ffffff;
+                            border-color: #0f294a;
+                        }
+                        .zago-ta-top-scroll {
+                            flex: 1;
+                            overflow-x: auto;
+                            overflow-y: hidden;
+                            height: 13px;
+                        }
+                        .zago-ta-top-scroll-inner {
+                            height: 1px;
                         }
                         .fi-ta-table {
                             border-collapse: collapse !important;
@@ -344,31 +388,123 @@ class AdminPanelProvider extends PanelProvider
                 fn (): HtmlString => new HtmlString(<<<'HTML'
                     <script>
                         (function () {
-                            let activeEl = null, startX = 0, scrollLeft = 0;
+                            let activeEl = null, startX = 0, startScroll = 0, moved = false;
+
+                            function findScroller(target) {
+                                let el = target && target.nodeType === 1 ? target : null;
+                                const container = el ? el.closest('.fi-ta-ctn') : null;
+                                if (!container) return null;
+
+                                while (el && el !== container.parentElement) {
+                                    const style = window.getComputedStyle(el);
+                                    const canScrollX = (style.overflowX === 'auto' || style.overflowX === 'scroll')
+                                        && el.scrollWidth > el.clientWidth + 2;
+                                    if (canScrollX) return el;
+                                    el = el.parentElement;
+                                }
+
+                                const fallback = container.querySelector('.fi-ta-content-ctn');
+                                if (fallback && fallback.scrollWidth > fallback.clientWidth + 2) {
+                                    return fallback;
+                                }
+                                return null;
+                            }
 
                             document.addEventListener('mousedown', (e) => {
                                 if (e.button !== 0) return;
-                                if (e.target.closest('a, button, input, select, textarea, label, [role="button"]')) return;
-                                const scroller = e.target.closest('.fi-ta-content-ctn, .fi-ta-content, .fi-ta-ctn');
-                                if (!scroller || scroller.scrollWidth <= scroller.clientWidth) return;
+                                if (e.target.closest('a, button, input, select, textarea, label, [role="button"], .fi-dropdown-panel, .fi-modal, .zago-ta-scroll-bar')) return;
+                                const scroller = findScroller(e.target);
+                                if (!scroller) return;
                                 activeEl = scroller;
-                                startX = e.pageX - scroller.offsetLeft;
-                                scrollLeft = scroller.scrollLeft;
-                                scroller.classList.add('is-dragging');
-                            });
+                                moved = false;
+                                startX = e.clientX;
+                                startScroll = scroller.scrollLeft;
+                            }, true);
 
                             document.addEventListener('mousemove', (e) => {
                                 if (!activeEl) return;
+                                const dx = e.clientX - startX;
+                                if (!moved && Math.abs(dx) < 5) return;
+                                if (!moved) {
+                                    moved = true;
+                                    activeEl.classList.add('is-dragging');
+                                }
                                 e.preventDefault();
-                                const x = e.pageX - activeEl.offsetLeft;
-                                activeEl.scrollLeft = scrollLeft - (x - startX) * 1.25;
+                                activeEl.scrollLeft = startScroll - dx * 1.25;
                             });
 
-                            document.addEventListener('mouseup', () => {
+                            const endDrag = () => {
                                 if (!activeEl) return;
                                 activeEl.classList.remove('is-dragging');
                                 activeEl = null;
+                                moved = false;
+                            };
+                            document.addEventListener('mouseup', endDrag);
+                            window.addEventListener('blur', endDrag);
+
+                            document.addEventListener('dragstart', (e) => {
+                                if (activeEl && e.target.closest('.fi-ta-content-ctn')) {
+                                    e.preventDefault();
+                                }
                             });
+
+                            function enhanceTables() {
+                                document.querySelectorAll('.fi-ta-content-ctn').forEach((scroller) => {
+                                    const table = scroller.querySelector('table.fi-ta-table');
+                                    if (!table) return;
+
+                                    let bar = scroller.previousElementSibling;
+                                    const hasBar = bar && bar.classList.contains('zago-ta-scroll-bar');
+
+                                    const needsScroll = scroller.scrollWidth > scroller.clientWidth + 4;
+                                    if (!needsScroll) {
+                                        if (hasBar) bar.remove();
+                                        return;
+                                    }
+
+                                    if (!hasBar) {
+                                        bar = document.createElement('div');
+                                        bar.className = 'zago-ta-scroll-bar';
+                                        bar.innerHTML =
+                                            '<button type="button" class="zago-ta-scroll-btn" data-dir="-1" title="Scroll left">‹</button>' +
+                                            '<div class="zago-ta-top-scroll"><div class="zago-ta-top-scroll-inner"></div></div>' +
+                                            '<button type="button" class="zago-ta-scroll-btn" data-dir="1" title="Scroll right">›</button>';
+                                        scroller.parentNode.insertBefore(bar, scroller);
+
+                                        const topScroll = bar.querySelector('.zago-ta-top-scroll');
+                                        let syncing = false;
+                                        topScroll.addEventListener('scroll', () => {
+                                            if (syncing) return;
+                                            syncing = true;
+                                            scroller.scrollLeft = topScroll.scrollLeft;
+                                            syncing = false;
+                                        });
+                                        scroller.addEventListener('scroll', () => {
+                                            if (syncing) return;
+                                            syncing = true;
+                                            topScroll.scrollLeft = scroller.scrollLeft;
+                                            syncing = false;
+                                        });
+                                        bar.querySelectorAll('.zago-ta-scroll-btn').forEach((btn) => {
+                                            btn.addEventListener('click', () => {
+                                                const dir = parseInt(btn.dataset.dir || '1', 10);
+                                                scroller.scrollBy({ left: dir * 320, behavior: 'smooth' });
+                                            });
+                                        });
+                                    }
+
+                                    const topScroll = bar.querySelector('.zago-ta-top-scroll');
+                                    const inner = bar.querySelector('.zago-ta-top-scroll-inner');
+                                    if (inner) inner.style.width = scroller.scrollWidth + 'px';
+                                    if (topScroll) topScroll.scrollLeft = scroller.scrollLeft;
+                                });
+                            }
+
+                            const scheduleEnhance = () => requestAnimationFrame(enhanceTables);
+                            document.addEventListener('DOMContentLoaded', scheduleEnhance);
+                            document.addEventListener('livewire:navigated', scheduleEnhance);
+                            window.addEventListener('resize', scheduleEnhance);
+                            setInterval(enhanceTables, 900);
                         })();
                     </script>
                 HTML),
