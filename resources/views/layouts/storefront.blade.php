@@ -642,27 +642,30 @@
                 </form>
             </div>
 
+            @php
+                $dynamicFooterPages = \App\Models\SitePage::footerLinks();
+            @endphp
+
             <div class="lg:col-span-2">
                 <h3 class="text-white text-sm font-bold mb-3">Company</h3>
                 <ul class="space-y-2 text-xs">
-                    <li><a href="{{ route('home') }}#showrooms" class="hover:text-[#72BF44] transition">About Us</a></li>
+                    @foreach($dynamicFooterPages['company'] as $fp)
+                        <li><a href="{{ route('page.show', $fp['slug']) }}" class="hover:text-[#72BF44] transition">{{ $fp['title'] }}</a></li>
+                    @endforeach
                     <li><a href="{{ route('home') }}#showrooms" class="hover:text-[#72BF44] transition">Branches &amp; Pickup</a></li>
-                    <li><a href="{{ route('shop.index') }}" class="hover:text-[#72BF44] transition">Warranty Policy</a></li>
                     <li><a href="{{ route('pc-builder.index') }}" class="hover:text-[#72BF44] transition">PC Builder</a></li>
-                    <li><a href="{{ route('shop.index', ['sort' => 'featured']) }}" class="hover:text-[#72BF44] transition">0% EMI Deals</a></li>
-                    <li><a href="{{ url('/admin') }}" class="text-[#72BF44] hover:underline transition">Filament Admin</a></li>
+                    <li><a href="{{ route('drivers.index') }}" class="hover:text-[#72BF44] transition">Drivers &amp; Downloads</a></li>
+                    <li><a href="{{ url('/admin') }}" class="text-[#72BF44] hover:underline transition">Admin Panel</a></li>
                 </ul>
             </div>
 
             <div class="lg:col-span-3">
                 <h3 class="text-white text-sm font-bold mb-3">Policies &amp; Help</h3>
                 <ul class="space-y-2 text-xs">
-                    <li><a href="{{ route('cart.index') }}" class="hover:text-[#72BF44] transition">Order Procedure</a></li>
+                    @foreach($dynamicFooterPages['policies'] as $fp)
+                        <li><a href="{{ route('page.show', $fp['slug']) }}" class="hover:text-[#72BF44] transition">{{ $fp['title'] }}</a></li>
+                    @endforeach
                     <li><a href="{{ route('order.track') }}" class="hover:text-[#72BF44] transition">Track Your Order</a></li>
-                    <li><a href="{{ route('shop.index') }}" class="hover:text-[#72BF44] transition">Return, Refund &amp; Cancellation</a></li>
-                    <li><a href="{{ route('shop.index') }}" class="hover:text-[#72BF44] transition">Payment Methods</a></li>
-                    <li><a href="{{ route('shop.index') }}" class="hover:text-[#72BF44] transition">Terms &amp; Conditions</a></li>
-                    <li><a href="{{ route('shop.index') }}" class="hover:text-[#72BF44] transition">Privacy Policy</a></li>
                 </ul>
             </div>
 
