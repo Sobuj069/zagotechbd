@@ -247,76 +247,89 @@ class AdminPanelProvider extends PanelProvider
                             font-size: 0.78rem !important;
                         }
 
-                        /* Modern Gradient Primary Buttons */
+                        /* Modern Gradient Primary Buttons (Framer Motion whileHover / whileTap spring) */
                         .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-outlined) {
                             background: linear-gradient(135deg, #0E94C4 0%, #0284c7 100%) !important;
                             border: 1px solid rgba(255, 255, 255, 0.18) !important;
                             box-shadow: 0 2px 6px rgba(14, 148, 196, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
                             border-radius: 0.65rem !important;
                             font-weight: 600 !important;
-                            transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease !important;
+                            transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease, filter 160ms ease !important;
                         }
                         .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-outlined):hover {
-                            transform: translateY(-1px);
-                            box-shadow: 0 6px 16px -4px rgba(14, 148, 196, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+                            transform: translateY(-2px) scale(1.015);
+                            box-shadow: 0 8px 18px -4px rgba(14, 148, 196, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
                             filter: brightness(1.04);
                         }
                         .fi-btn {
                             border-radius: 0.65rem !important;
                             font-weight: 600 !important;
+                            transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease, background-color 160ms ease !important;
+                        }
+                        .fi-btn:hover {
+                            transform: translateY(-1px);
+                        }
+                        .fi-btn:active {
+                            transform: translateY(0) scale(0.965) !important;
                         }
 
                         /* Floating Pill Tabs (Products Sections, etc.) */
                         html:not(.dark) .fi-tabs {
-                            background: rgba(255, 255, 255, 0.92) !important;
-                            border: 1px solid rgba(15, 23, 42, 0.07) !important;
+                            background: rgba(255, 255, 255, 0.94) !important;
+                            border: 1px solid #cbd5e1 !important;
                             border-radius: 0.9rem !important;
                             padding: 0.35rem !important;
                             box-shadow: var(--zago-shadow-sm) !important;
                         }
                         .dark .fi-tabs {
                             background: rgba(15, 23, 42, 0.9) !important;
-                            border: 1px solid rgba(148, 163, 184, 0.14) !important;
+                            border: 1px solid #334155 !important;
                             border-radius: 0.9rem !important;
                             padding: 0.35rem !important;
                         }
                         .fi-tabs-item {
                             border-radius: 0.65rem !important;
                             font-weight: 600 !important;
-                            transition: all 150ms ease !important;
+                            transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease, color 150ms ease !important;
+                        }
+                        .fi-tabs-item:hover {
+                            transform: translateY(-1px);
+                        }
+                        .fi-tabs-item:active {
+                            transform: scale(0.97);
                         }
                         html:not(.dark) .fi-tabs-item.fi-active {
                             background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%) !important;
                             color: #0369a1 !important;
-                            box-shadow: inset 0 0 0 1px rgba(14, 148, 196, 0.25) !important;
+                            box-shadow: inset 0 0 0 1px rgba(14, 148, 196, 0.3) !important;
                         }
                         .dark .fi-tabs-item.fi-active {
                             background: rgba(14, 148, 196, 0.2) !important;
                             color: #38bdf8 !important;
-                            box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.3) !important;
+                            box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.32) !important;
                         }
 
-                        /* Ultra-Clean Modern SaaS Tables (No Harsh Excel Grid!) */
+                        /* Modern Structured SaaS Tables (Clean Crisp Borders Where Needed) */
                         html:not(.dark) .fi-ta-ctn {
                             background: #ffffff !important;
-                            border: 1px solid rgba(15, 23, 42, 0.08) !important;
+                            border: 1px solid #cbd5e1 !important;
                             border-radius: 1rem !important;
                             overflow: visible !important;
                             box-shadow: var(--zago-shadow-sm) !important;
                         }
                         .dark .fi-ta-ctn {
                             background: #0d1729 !important;
-                            border: 1px solid rgba(148, 163, 184, 0.14) !important;
+                            border: 1px solid #334155 !important;
                             border-radius: 1rem !important;
                             overflow: visible !important;
                             box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.5) !important;
                         }
                         .fi-ta-header-toolbar {
                             padding: 0.85rem 1.15rem !important;
-                            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+                            border-bottom: 1px solid #e2e8f0 !important;
                         }
                         .dark .fi-ta-header-toolbar {
-                            border-bottom-color: rgba(148, 163, 184, 0.12) !important;
+                            border-bottom-color: #334155 !important;
                         }
                         .fi-ta-content-ctn {
                             overflow-x: auto !important;
@@ -405,63 +418,69 @@ class AdminPanelProvider extends PanelProvider
                         }
 
                         .fi-ta-table {
-                            border-collapse: separate !important;
-                            border-spacing: 0 !important;
+                            border-collapse: collapse !important;
                         }
                         html:not(.dark) .fi-ta-table thead tr {
-                            background: #f8fafc !important;
+                            background: #f1f5f9 !important;
                         }
                         html:not(.dark) .fi-ta-header-cell {
-                            border-bottom: 1px solid #e2e8f0 !important;
-                            border-right: none !important;
+                            border-bottom: 1.5px solid #cbd5e1 !important;
+                            border-right: 1px solid #e2e8f0 !important;
                             font-size: 11px !important;
                             font-weight: 700 !important;
                             text-transform: uppercase !important;
                             letter-spacing: 0.055em !important;
-                            color: #475569 !important;
+                            color: #334155 !important;
                             padding-block: 0.75rem !important;
                         }
                         html:not(.dark) .fi-ta-cell {
-                            border-bottom: 1px solid #f1f5f9 !important;
-                            border-right: none !important;
+                            border-bottom: 1px solid #e2e8f0 !important;
+                            border-right: 1px solid #eef2f6 !important;
                             color: #0f172a;
+                        }
+                        .fi-ta-header-cell:last-child,
+                        .fi-ta-cell:last-child {
+                            border-right: none !important;
+                        }
+                        .fi-ta-row:last-child .fi-ta-cell {
+                            border-bottom: none !important;
                         }
                         html:not(.dark) .fi-ta-row:nth-child(odd) {
                             background-color: #ffffff !important;
                         }
                         html:not(.dark) .fi-ta-row:nth-child(even) {
-                            background-color: #fafcff !important;
+                            background-color: #f8fafc !important;
                         }
                         html:not(.dark) .fi-ta-row:hover {
-                            background-color: #f0f9ff !important;
+                            background-color: #e0f2fe !important;
                         }
 
                         .dark .fi-ta-table thead tr {
-                            background: #111f36 !important;
+                            background: #13223b !important;
                         }
                         .dark .fi-ta-header-cell {
-                            border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
-                            border-right: none !important;
+                            border-bottom: 1.5px solid #334155 !important;
+                            border-right: 1px solid rgba(148, 163, 184, 0.16) !important;
                             font-size: 11px !important;
                             font-weight: 700 !important;
                             text-transform: uppercase !important;
                             letter-spacing: 0.055em !important;
-                            color: #94a3b8 !important;
+                            color: #cbd5e1 !important;
                             padding-block: 0.75rem !important;
                         }
                         .dark .fi-ta-cell {
-                            border-bottom: 1px solid rgba(148, 163, 184, 0.09) !important;
-                            border-right: none !important;
+                            border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+                            border-right: 1px solid rgba(148, 163, 184, 0.10) !important;
                             color: #f1f5f9 !important;
                         }
                         .dark .fi-ta-row:nth-child(odd) {
                             background-color: #0d1729 !important;
                         }
                         .dark .fi-ta-row:nth-child(even) {
-                            background-color: #101d33 !important;
+                            background-color: #111f36 !important;
                         }
                         .dark .fi-ta-row:hover {
-                            background-color: rgba(14, 148, 196, 0.14) !important;
+                            background-color: rgba(14, 148, 196, 0.18) !important;
                         }
                         .fi-ta-row {
                             transition: background-color 140ms ease;
@@ -470,24 +489,24 @@ class AdminPanelProvider extends PanelProvider
                         /* Modern Elevated Form Sections & Inputs */
                         html:not(.dark) .fi-section {
                             background: #ffffff !important;
-                            border: 1px solid rgba(15, 23, 42, 0.08) !important;
+                            border: 1px solid #cbd5e1 !important;
                             border-radius: 1rem !important;
                             box-shadow: var(--zago-shadow-sm) !important;
                             overflow: hidden;
                         }
                         html:not(.dark) .fi-section-header {
-                            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
-                            background: linear-gradient(180deg, #fafcff 0%, #f8fafc 100%) !important;
+                            border-bottom: 1px solid #e2e8f0 !important;
+                            background: linear-gradient(180deg, #fafcff 0%, #f1f5f9 100%) !important;
                         }
                         .dark .fi-section {
                             background: #0d1729 !important;
-                            border: 1px solid rgba(148, 163, 184, 0.14) !important;
+                            border: 1px solid #334155 !important;
                             border-radius: 1rem !important;
                             overflow: hidden;
                         }
                         .dark .fi-section-header {
-                            border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
-                            background: rgba(255, 255, 255, 0.02) !important;
+                            border-bottom: 1px solid #334155 !important;
+                            background: rgba(255, 255, 255, 0.03) !important;
                         }
                         html:not(.dark) .fi-input-wrp {
                             border: 1px solid #cbd5e1 !important;
@@ -536,24 +555,59 @@ class AdminPanelProvider extends PanelProvider
                             border: 1px solid rgba(15, 23, 42, 0.08) !important;
                         }
 
-                        /* Bento Dashboard KPI Cards & Charts (Spring Entrance + Accent Glow) */
+                        /* Framer Motion Spring Physics Suite (Full Admin Panel: Pages, Tabs, Tables, Rows, Modals, Widgets) */
                         @keyframes zagoSpringIn {
-                            0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+                            0% { opacity: 0; transform: translateY(16px) scale(0.98); }
+                            65% { opacity: 1; transform: translateY(-2px) scale(1.004); }
                             100% { opacity: 1; transform: translateY(0) scale(1); }
                         }
+                        @keyframes zagoRowSlide {
+                            0% { opacity: 0; transform: translateX(-8px); }
+                            100% { opacity: 1; transform: translateX(0); }
+                        }
+                        @keyframes zagoModalPop {
+                            0% { opacity: 0; transform: translateY(12px) scale(0.95); }
+                            70% { opacity: 1; transform: translateY(-1px) scale(1.008); }
+                            100% { opacity: 1; transform: translateY(0) scale(1); }
+                        }
+
+                        .fi-header {
+                            animation: zagoSpringIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+                        }
+                        .fi-tabs {
+                            animation: zagoSpringIn 400ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
+                        }
+                        .fi-ta-ctn,
+                        .fi-section {
+                            animation: zagoSpringIn 460ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+                        }
+                        .fi-modal-window,
+                        .fi-dropdown-panel {
+                            animation: zagoModalPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+                        }
+                        .fi-ta-row.zago-motion-row {
+                            animation: zagoRowSlide 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+                        }
+                        .fi-sidebar-item-btn:hover {
+                            transform: translateX(4px);
+                        }
+                        .fi-sidebar-item-btn:active {
+                            transform: translateX(2px) scale(0.98);
+                        }
+
                         .fi-wi-widget,
                         .fi-wi-stats-overview-stat {
                             will-change: transform, opacity;
-                            animation: zagoSpringIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+                            animation: zagoSpringIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
                         }
-                        .fi-wi-stats-overview-stat:nth-child(1) { animation-delay: 30ms; }
-                        .fi-wi-stats-overview-stat:nth-child(2) { animation-delay: 90ms; }
-                        .fi-wi-stats-overview-stat:nth-child(3) { animation-delay: 150ms; }
-                        .fi-wi-stats-overview-stat:nth-child(4) { animation-delay: 210ms; }
-                        .fi-wi-widget:nth-child(2) { animation-delay: 110ms; }
-                        .fi-wi-widget:nth-child(3) { animation-delay: 170ms; }
-                        .fi-wi-widget:nth-child(4) { animation-delay: 230ms; }
-                        .fi-wi-widget:nth-child(5) { animation-delay: 290ms; }
+                        .fi-wi-stats-overview-stat:nth-child(1) { animation-delay: 40ms; }
+                        .fi-wi-stats-overview-stat:nth-child(2) { animation-delay: 100ms; }
+                        .fi-wi-stats-overview-stat:nth-child(3) { animation-delay: 160ms; }
+                        .fi-wi-stats-overview-stat:nth-child(4) { animation-delay: 220ms; }
+                        .fi-wi-widget:nth-child(2) { animation-delay: 120ms; }
+                        .fi-wi-widget:nth-child(3) { animation-delay: 180ms; }
+                        .fi-wi-widget:nth-child(4) { animation-delay: 240ms; }
+                        .fi-wi-widget:nth-child(5) { animation-delay: 300ms; }
 
                         .fi-wi-stats-overview-stat-value {
                             font-variant-numeric: tabular-nums !important;
@@ -564,20 +618,20 @@ class AdminPanelProvider extends PanelProvider
                         html:not(.dark) .fi-wi-chart {
                             position: relative;
                             background: #ffffff !important;
-                            border: 1px solid rgba(15, 23, 42, 0.08) !important;
+                            border: 1px solid #cbd5e1 !important;
                             border-radius: 1rem !important;
                             box-shadow: var(--zago-shadow-sm) !important;
                             overflow: hidden;
-                            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 200ms ease !important;
+                            transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease, border-color 200ms ease !important;
                         }
                         .dark .fi-wi-stats-overview-stat,
                         .dark .fi-wi-chart {
                             position: relative;
                             background: #0d1729 !important;
-                            border: 1px solid rgba(148, 163, 184, 0.14) !important;
+                            border: 1px solid #334155 !important;
                             border-radius: 1rem !important;
                             overflow: hidden;
-                            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 200ms ease !important;
+                            transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease, border-color 200ms ease !important;
                         }
                         .fi-wi-stats-overview-stat::before {
                             content: '';
@@ -594,12 +648,19 @@ class AdminPanelProvider extends PanelProvider
                         }
                         .fi-wi-stats-overview-stat:hover,
                         .fi-wi-chart:hover {
-                            transform: translateY(-3px);
-                            border-color: rgba(14, 148, 196, 0.38) !important;
-                            box-shadow: 0 14px 30px -12px rgba(14, 148, 196, 0.24) !important;
+                            transform: translateY(-4px) scale(1.01);
+                            border-color: rgba(14, 148, 196, 0.48) !important;
+                            box-shadow: 0 16px 32px -12px rgba(14, 148, 196, 0.28) !important;
                         }
 
                         @media (prefers-reduced-motion: reduce) {
+                            .fi-header,
+                            .fi-tabs,
+                            .fi-ta-ctn,
+                            .fi-section,
+                            .fi-modal-window,
+                            .fi-dropdown-panel,
+                            .fi-ta-row.zago-motion-row,
                             .fi-wi-widget,
                             .fi-wi-stats-overview-stat {
                                 animation: none !important;
@@ -726,11 +787,26 @@ class AdminPanelProvider extends PanelProvider
                                 });
                             }
 
-                            const scheduleEnhance = () => requestAnimationFrame(enhanceTables);
+                            function animateRows() {
+                                if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                                document.querySelectorAll('.fi-ta-table tbody tr.fi-ta-row:not([data-zago-animated])').forEach((row, idx) => {
+                                    row.setAttribute('data-zago-animated', '1');
+                                    row.style.animationDelay = Math.min(idx, 12) * 24 + 'ms';
+                                    row.classList.add('zago-motion-row');
+                                });
+                            }
+
+                            const scheduleEnhance = () => requestAnimationFrame(() => {
+                                enhanceTables();
+                                animateRows();
+                            });
                             document.addEventListener('DOMContentLoaded', scheduleEnhance);
                             document.addEventListener('livewire:navigated', scheduleEnhance);
                             window.addEventListener('resize', scheduleEnhance);
-                            setInterval(enhanceTables, 900);
+                            setInterval(() => {
+                                enhanceTables();
+                                animateRows();
+                            }, 900);
                         })();
                     </script>
                 HTML),
