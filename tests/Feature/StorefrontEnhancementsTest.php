@@ -273,14 +273,16 @@ class StorefrontEnhancementsTest extends TestCase
         $this->assertArrayHasKey('section_'.$sectionA->id, $tabs);
         $this->assertSame(['all', 'section_'.$sectionB->id, 'section_'.$sectionA->id], array_keys($tabs));
 
-        // Verify /admin/products renders the Page Sections button and section tabs with no errors
+        // Verify /admin/products renders the Page Sections button, section tabs, and dynamic Site Settings logo
+        SiteSetting::setMany(['site_logo' => 'settings/custom-admin-logo.png']);
         $admin = User::factory()->create(['is_admin' => true]);
         $this->actingAs($admin)
             ->get('/admin/products')
             ->assertOk()
             ->assertSee('Page Sections (Add / Reorder)')
             ->assertSee('Eid Special Picks')
-            ->assertSee('Staff Recommendations');
+            ->assertSee('Staff Recommendations')
+            ->assertSee('settings/custom-admin-logo.png', false);
     }
 
     public function test_product_colors_and_cookie_banner_toggle(): void

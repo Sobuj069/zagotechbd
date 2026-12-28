@@ -7,6 +7,7 @@ use App\Filament\Widgets\RecentOrdersWidget;
 use App\Filament\Widgets\RevenueTrendChart;
 use App\Filament\Widgets\SalesByCategoryChart;
 use App\Filament\Widgets\ShopStatsOverview;
+use App\Models\SiteSetting;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -34,10 +35,10 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->brandName('Zagotechbd')
+            ->brandName(fn (): string => (string) (SiteSetting::getValue('site_name') ?: 'Zagotechbd'))
             ->brandLogo(fn () => view('filament.brand-logo'))
             ->brandLogoHeight('1.65rem')
-            ->favicon(asset('images/brand/zagotechbd-favicon.svg'))
+            ->favicon(fn (): string => SiteSetting::mediaUrl('site_favicon') ?: asset('images/brand/zagotechbd-favicon.svg'))
             ->font('Inter')
             ->maxContentWidth('full')
             ->sidebarWidth('15.5rem')
@@ -83,6 +84,13 @@ class AdminPanelProvider extends PanelProvider
                             height: 24px;
                             width: auto;
                             display: none;
+                        }
+                        .zago-brand-img-custom {
+                            max-height: 28px;
+                            max-width: 150px;
+                            width: auto;
+                            object-fit: contain;
+                            display: block;
                         }
                         .fi-sidebar .zago-brand-img-dark,
                         .dark .zago-brand-img-dark {
