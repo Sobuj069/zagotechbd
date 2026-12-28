@@ -55,6 +55,10 @@ class AdminPanelProvider extends PanelProvider
                 'info' => Color::Blue,
             ])
             ->renderHook(
+                PanelsRenderHook::SIMPLE_LAYOUT_START,
+                fn () => view('filament.login-media'),
+            )
+            ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn () => view('filament.topbar-shortcuts'),
             )
@@ -625,6 +629,79 @@ class AdminPanelProvider extends PanelProvider
                         }
                         .fi-modal-window {
                             border-radius: 0.75rem !important;
+                        }
+
+                        /* Clean 50/50 Split-Screen Admin Login (Left: Pure Tech Photo, Right: Login Form) */
+                        .zago-login-media {
+                            display: none;
+                        }
+                        @media (min-width: 1024px) {
+                            .fi-simple-layout {
+                                display: grid !important;
+                                grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr) !important;
+                                min-height: 100dvh !important;
+                                padding: 0 !important;
+                                background: #ffffff !important;
+                            }
+                            .dark .fi-simple-layout {
+                                background: #09090b !important;
+                            }
+                            .zago-login-media {
+                                display: block;
+                                position: sticky;
+                                top: 0;
+                                height: 100dvh;
+                                width: 100%;
+                                overflow: hidden;
+                                background: #141417;
+                            }
+                            .zago-login-media-img {
+                                width: 100%;
+                                height: 100%;
+                                object-fit: cover;
+                                object-position: center;
+                                display: block;
+                            }
+                            .fi-simple-main-ctn {
+                                width: 100% !important;
+                                min-height: 100dvh !important;
+                                display: flex !important;
+                                align-items: center !important;
+                                justify-content: center !important;
+                                padding: 2.5rem 3rem !important;
+                                margin: 0 !important;
+                                background: #ffffff !important;
+                            }
+                            .dark .fi-simple-main-ctn {
+                                background: #09090b !important;
+                            }
+                            .fi-simple-main {
+                                width: 100% !important;
+                                max-width: 400px !important;
+                                margin: 0 !important;
+                                padding: 0 !important;
+                                background: transparent !important;
+                                box-shadow: none !important;
+                                border: none !important;
+                                --tw-ring-shadow: 0 0 #0000 !important;
+                            }
+                        }
+                        .fi-simple-main .zago-brand-img-custom,
+                        .fi-simple-main .zago-brand-img-dark,
+                        .fi-simple-main .zago-brand-img-light {
+                            max-height: 44px !important;
+                            height: auto !important;
+                            max-width: 190px !important;
+                        }
+                        .fi-simple-main .fi-simple-header-heading {
+                            font-size: 1.65rem !important;
+                            font-weight: 700 !important;
+                            letter-spacing: -0.025em !important;
+                        }
+                        .fi-simple-main .fi-btn.fi-size-md {
+                            height: 42px !important;
+                            font-size: 0.9rem !important;
+                            font-weight: 600 !important;
                         }
                     </style>
                 HTML),

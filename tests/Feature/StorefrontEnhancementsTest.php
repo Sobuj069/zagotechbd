@@ -273,6 +273,11 @@ class StorefrontEnhancementsTest extends TestCase
         $this->assertArrayHasKey('section_'.$sectionA->id, $tabs);
         $this->assertSame(['all', 'section_'.$sectionB->id, 'section_'.$sectionA->id], array_keys($tabs));
 
+        // Verify /admin/login renders split-screen tech image
+        $this->get('/admin/login')
+            ->assertOk()
+            ->assertSee('images/brand/admin-login-tech.jpg', false);
+
         // Verify /admin/products renders the Page Sections button, section tabs, and dynamic Site Settings logo
         SiteSetting::setMany(['site_logo' => 'settings/custom-admin-logo.png']);
         $admin = User::factory()->create(['is_admin' => true]);
