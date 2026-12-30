@@ -61,24 +61,36 @@
         footer.zago-themed-footer .border-neutral-900 { border-color: rgba(255, 255, 255, 0.14) !important; }
 
         /* Dynamic Theme Color Overrides — Admin Site Settings recolors the entire storefront live */
-        .bg-\[\#72BF44\] { background-color: var(--color-brand) !important; }
+        .bg-\[\#72BF44\],
+        .bg-\[\#0E94C4\] { background-color: var(--color-brand) !important; }
         .hover\:bg-\[\#5EA632\]:hover,
         .hover\:bg-\[\#72BF44\]:hover,
+        .hover\:bg-\[\#0E94C4\]:hover,
+        .hover\:bg-\[\#0A78A0\]:hover,
         .group:hover .group-hover\:bg-\[\#5EA632\] { background-color: var(--color-brand-dark) !important; }
         .text-\[\#72BF44\],
         .text-\[\#5EA632\],
         .text-\[\#3EC327\],
+        .text-\[\#0E94C4\],
         .lg\:text-\[\#3EC327\] { color: var(--color-brand) !important; }
         .hover\:text-\[\#72BF44\]:hover,
         .hover\:text-\[\#5EA632\]:hover,
+        .hover\:text-\[\#0E94C4\]:hover,
         .group:hover .group-hover\:text-\[\#72BF44\],
-        .group:hover .group-hover\:text-\[\#5EA632\] { color: var(--color-brand) !important; }
+        .group:hover .group-hover\:text-\[\#5EA632\],
+        .group:hover .group-hover\:text-\[\#0E94C4\] { color: var(--color-brand) !important; }
         .border-\[\#72BF44\],
+        .border-\[\#0E94C4\],
         .focus\:border-\[\#72BF44\]:focus,
-        .hover\:border-\[\#72BF44\]:hover { border-color: var(--color-brand) !important; }
+        .focus\:border-\[\#0E94C4\]:focus,
+        .hover\:border-\[\#72BF44\]:hover,
+        .hover\:border-\[\#0E94C4\]:hover { border-color: var(--color-brand) !important; }
+        .ring-\[\#0E94C4\] { --tw-ring-color: var(--color-brand) !important; }
         .accent-\[\#72BF44\] { accent-color: var(--color-brand) !important; }
-        .bg-emerald-50, .bg-emerald-50\/50, .bg-emerald-50\/70 { background-color: #f0f9ff !important; }
-        .border-emerald-100, .border-emerald-200 { border-color: #bae6fd !important; }
+        .bg-emerald-50, .bg-emerald-50\/50, .bg-emerald-50\/70 { background-color: color-mix(in srgb, var(--color-brand) 10%, white) !important; }
+        .border-emerald-100, .border-emerald-200 { border-color: color-mix(in srgb, var(--color-brand) 30%, white) !important; }
+        .bg-sky-50, .bg-sky-50\/60 { background-color: color-mix(in srgb, var(--color-brand) 10%, white) !important; }
+        .border-sky-200\/80 { border-color: color-mix(in srgb, var(--color-brand) 30%, white) !important; }
     </style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -306,15 +318,15 @@
                                             @foreach($subCats as $subCat)
                                                 @php $subBrands = $subCat->products->pluck('brand')->filter()->unique('id')->values(); @endphp
                                                 <div>
-                                                    <a href="{{ route('shop.index', ['category' => $subCat->slug]) }}" class="block text-xs font-extrabold text-[#0B2F56] hover:text-[#0E94C4] pb-1 border-b border-slate-200 mb-1.5">
+                                                    <a href="{{ route('shop.index', ['category' => $subCat->slug]) }}" class="block text-xs font-extrabold text-neutral-900 hover:text-[#72BF44] pb-1 border-b border-slate-200 mb-1.5">
                                                         {{ $subCat->name }}
                                                     </a>
                                                     @forelse($subBrands as $sb)
-                                                        <a href="{{ route('shop.index', ['category' => $subCat->slug, 'brand' => $sb->slug]) }}" class="block py-0.5 text-[11px] text-neutral-600 hover:text-[#0E94C4]">
+                                                        <a href="{{ route('shop.index', ['category' => $subCat->slug, 'brand' => $sb->slug]) }}" class="block py-0.5 text-[11px] text-neutral-600 hover:text-[#72BF44]">
                                                             {{ $sb->name }}
                                                         </a>
                                                     @empty
-                                                        <a href="{{ route('shop.index', ['category' => $subCat->slug]) }}" class="block py-0.5 text-[11px] text-neutral-500 hover:text-[#0E94C4]">View all &rarr;</a>
+                                                        <a href="{{ route('shop.index', ['category' => $subCat->slug]) }}" class="block py-0.5 text-[11px] text-neutral-500 hover:text-[#72BF44]">View all &rarr;</a>
                                                     @endforelse
                                                 </div>
                                             @endforeach
@@ -325,7 +337,7 @@
                                                 <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Brands in {{ $navCategory->name }}</p>
                                                 <div class="flex flex-wrap gap-1.5">
                                                     @foreach($navBrands as $nb)
-                                                        <a href="{{ route('shop.index', ['category' => $navCategory->slug, 'brand' => $nb->slug]) }}" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-[#0E94C4] hover:text-white text-[11px] font-semibold text-slate-700 transition">
+                                                        <a href="{{ route('shop.index', ['category' => $navCategory->slug, 'brand' => $nb->slug]) }}" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-[#72BF44] hover:text-white text-[11px] font-semibold text-slate-700 transition">
                                                             {{ $nb->name }}
                                                         </a>
                                                     @endforeach
