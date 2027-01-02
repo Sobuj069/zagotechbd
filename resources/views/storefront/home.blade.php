@@ -51,11 +51,11 @@
 
         $promos = $promoBanners->isNotEmpty()
             ? $promoBanners->map(fn ($b) => [
-                'badge' => $b->badge,
+                'badge' => trim((string) $b->badge),
                 'badgeBg' => $b->badgeClasses(),
-                'title' => $b->title,
+                'title' => trim((string) $b->title),
                 'image' => $b->imageUrl() ?: asset('images/banners/promo-sale.jpg'),
-                'ctaLabel' => $b->cta_label ?: 'Shop',
+                'ctaLabel' => trim((string) $b->cta_label),
                 'ctaUrl' => $b->cta_url ?: route('shop.index'),
             ])->values()->all()
             : [
@@ -85,8 +85,8 @@
     @endphp
 
     <div class="max-w-[1380px] mx-auto px-3 sm:px-5 pt-3 space-y-5 sm:space-y-6">
-        {{-- 1. Dynamic Hero Slider + Right Stacked Promo Cards --}}
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        {{-- 1. Dynamic Hero Slider + Right Stacked Promo Cards (Zoom-proof proportional sizing — zero cropping) --}}
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:items-stretch">
             <div
                 x-data="{
                     active: 0,
@@ -101,9 +101,9 @@
                 x-init="start()"
                 @mouseenter="stop()"
                 @mouseleave="start()"
-                class="lg:col-span-8 flex flex-col"
+                class="lg:col-span-8 min-w-0"
             >
-                <div class="relative rounded overflow-hidden bg-neutral-950 text-white h-[195px] sm:h-[290px] lg:h-[365px] shadow-sm">
+                <div class="relative w-full aspect-[21/10] rounded overflow-hidden bg-neutral-950 text-white shadow-sm">
                     @foreach($slides as $idx => $slide)
                         @php $hasOverlay = ($slide['badge'] !== '') || ($slide['title'] !== '') || ($slide['ctaLabel'] !== ''); @endphp
                         <a
@@ -118,27 +118,35 @@
                             @if($idx !== 0) x-cloak @endif
                             class="absolute inset-0 flex items-end sm:items-center p-4 sm:p-8 lg:p-10 group"
                         >
+                            {{-- Soft blurred backdrop prevents black bars if uploaded banner ratio differs --}}
+                            <img
+                                src="{{ $slide['image'] }}"
+                                alt=""
+                                aria-hidden="true"
+                                class="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
+                            >
+                            {{-- Crisp full-image layer: never clips logos or edges at any zoom level --}}
                             <img
                                 src="{{ $slide['image'] }}"
                                 alt="{{ $slide['title'] ?: ($settings['site_name'] ?? 'Zagotechbd') }}"
-                                class="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-[1.02] transition duration-500"
+                                class="absolute inset-0 w-full h-full object-contain object-center group-hover:scale-[1.015] transition duration-500"
                             >
                             @if($hasOverlay)
                                 <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/20 to-transparent pointer-events-none"></div>
 
-                                <div class="relative z-10 max-w-[54%] sm:max-w-[44%]">
+                                <div class="relative z-10 max-w-[58%] sm:max-w-[46%]">
                                     @if($slide['badge'])
-                                        <span class="inline-block px-2 py-0.5 rounded-[2px] {{ $slide['badgeBg'] }} text-[10px] font-extrabold uppercase tracking-wider mb-1.5 sm:mb-2">
+                                        <span class="inline-block px-2 py-0.5 rounded-[2px] {{ $slide['badgeBg'] }} text-[10px] font-extrabold uppercase tracking-wider mb-1 sm:mb-2">
                                             {{ $slide['badge'] }}
                                         </span>
                                     @endif
                                     @if($slide['title'])
-                                        <h1 class="text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-tight drop-shadow-sm">
+                                        <h1 class="text-sm sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-tight drop-shadow-sm">
                                             {{ $slide['title'] }}
                                         </h1>
                                     @endif
                                     @if($slide['ctaLabel'])
-                                        <span class="mt-2.5 sm:mt-4 inline-flex items-center px-3.5 py-1.5 sm:px-5 sm:py-2 rounded bg-[#72BF44] group-hover:bg-[#5EA632] text-white font-bold text-xs sm:text-sm transition shadow-sm">
+                                        <span class="mt-2 sm:mt-4 inline-flex items-center px-3 py-1 sm:px-5 sm:py-2 rounded bg-[#72BF44] group-hover:bg-[#5EA632] text-white font-bold text-[11px] sm:text-sm transition shadow-sm">
                                             {{ $slide['ctaLabel'] }} &rarr;
                                         </span>
                                     @endif
@@ -154,46 +162,57 @@
                         <button type="button" @click="next()" aria-label="Next slide" class="hidden sm:flex absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/45 hover:bg-black/80 text-white items-center justify-center transition cursor-pointer">
                             &#8250;
                         </button>
+
+                        <div class="absolute bottom-2.5 inset-x-0 z-20 flex items-center justify-center gap-1.5 pointer-events-none">
+                            @foreach($slides as $idx => $slide)
+                                <button
+                                    type="button"
+                                    @click="go({{ $idx }})"
+                                    aria-label="Go to slide {{ $idx + 1 }}"
+                                    :class="active === {{ $idx }} ? 'bg-white w-7' : 'bg-white/50 hover:bg-white/80 w-4'"
+                                    class="h-[3px] rounded-full transition-all cursor-pointer pointer-events-auto shadow-xs"
+                                ></button>
+                            @endforeach
+                        </div>
                     @endif
                 </div>
-
-                @if(count($slides) > 1)
-                    <div class="flex items-center justify-center gap-2 pt-2">
-                        @foreach($slides as $idx => $slide)
-                            <button
-                                type="button"
-                                @click="go({{ $idx }})"
-                                aria-label="Go to slide {{ $idx + 1 }}"
-                                :class="active === {{ $idx }} ? 'bg-black w-7' : 'bg-neutral-400 hover:bg-neutral-600 w-5'"
-                                class="h-[3px] rounded-full transition-all cursor-pointer"
-                            ></button>
-                        @endforeach
-                    </div>
-                @endif
             </div>
 
-            <div class="hidden lg:grid lg:col-span-4 grid-cols-1 gap-3 h-[365px]">
+            <div class="hidden lg:flex lg:col-span-4 flex-col gap-3 min-w-0 h-full">
                 @foreach($promos as $promo)
-                    <a href="{{ $promo['ctaUrl'] }}" class="group relative rounded overflow-hidden bg-neutral-950 text-white p-4 flex items-end border border-neutral-800 hover:border-[#72BF44] transition">
+                    @php $hasPromoOverlay = ($promo['badge'] !== '') || ($promo['title'] !== '') || ($promo['ctaLabel'] !== ''); @endphp
+                    <a href="{{ $promo['ctaUrl'] }}" class="group relative flex-1 min-h-0 rounded overflow-hidden bg-neutral-950 text-white p-4 flex items-end border border-neutral-800 hover:border-[#72BF44] transition">
                         <img
                             src="{{ $promo['image'] }}"
-                            alt="{{ $promo['title'] }}"
-                            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500"
+                            alt=""
+                            aria-hidden="true"
+                            class="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
                         >
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none"></div>
-                        <div class="relative z-10 flex items-end justify-between w-full gap-2">
-                            <div>
-                                @if($promo['badge'])
-                                    <span class="inline-block px-2 py-0.5 rounded-[2px] {{ $promo['badgeBg'] }} text-[10px] font-extrabold uppercase tracking-wider">
-                                        {{ $promo['badge'] }}
-                                    </span>
+                        <img
+                            src="{{ $promo['image'] }}"
+                            alt="{{ $promo['title'] ?: ($settings['site_name'] ?? 'Zagotechbd') }}"
+                            class="absolute inset-0 w-full h-full object-contain object-center group-hover:scale-[1.02] transition duration-500"
+                        >
+                        @if($hasPromoOverlay)
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none"></div>
+                            <div class="relative z-10 flex items-end justify-between w-full gap-2">
+                                <div>
+                                    @if($promo['badge'])
+                                        <span class="inline-block px-2 py-0.5 rounded-[2px] {{ $promo['badgeBg'] }} text-[10px] font-extrabold uppercase tracking-wider">
+                                            {{ $promo['badge'] }}
+                                        </span>
+                                    @endif
+                                    @if($promo['title'])
+                                        <h2 class="mt-1 text-base font-extrabold leading-tight group-hover:text-[#72BF44] transition">
+                                            {{ $promo['title'] }}
+                                        </h2>
+                                    @endif
+                                </div>
+                                @if($promo['ctaLabel'])
+                                    <span class="text-xs font-bold text-[#72BF44] shrink-0">{{ $promo['ctaLabel'] }} &rarr;</span>
                                 @endif
-                                <h2 class="mt-1 text-base font-extrabold leading-tight group-hover:text-[#72BF44] transition">
-                                    {{ $promo['title'] }}
-                                </h2>
                             </div>
-                            <span class="text-xs font-bold text-[#72BF44] shrink-0">{{ $promo['ctaLabel'] }} &rarr;</span>
-                        </div>
+                        @endif
                     </a>
                 @endforeach
             </div>

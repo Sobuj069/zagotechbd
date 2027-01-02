@@ -63,6 +63,7 @@ class BannerForm
                             ->placeholder('e.g. /shop or /shop?category=laptops'),
                         FileUpload::make('image')
                             ->label('Banner Image')
+                            ->helperText('Recommended size (~2.1:1): Hero Slider 1600×760px · Right Promo Card 800×380px. Banners now scale cleanly without cropping at any zoom level.')
                             ->image()
                             ->disk('public')
                             ->visibility('public')
