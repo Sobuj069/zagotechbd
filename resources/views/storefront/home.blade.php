@@ -244,43 +244,111 @@
             </section>
         @endif
 
-        {{-- 3. Top Categories --}}
-        @if($showCategories)
+        {{-- 3. Categories (Centered Heading + Auto-Scrolling Horizontal Carousel with Left/Right Arrows) --}}
+        @if($showCategories && $categories->isNotEmpty())
             @php
-                $catCount = $categories->count();
-                $catLgCols = match (true) {
-                    $catCount <= 4 => 'md:grid-cols-4',
-                    $catCount === 5 => 'md:grid-cols-5',
-                    $catCount === 6 => 'md:grid-cols-6',
-                    $catCount === 7 => 'md:grid-cols-4 lg:grid-cols-7',
-                    default => 'md:grid-cols-4 lg:grid-cols-8',
-                };
+                $rawCatTitle = trim((string) ($settings['section_categories_title'] ?? ''));
+                $catHeading = ($rawCatTitle === '' || strcasecmp($rawCatTitle, 'Top Categories') === 0)
+                    ? 'Category'
+                    : $rawCatTitle;
             @endphp
-            <section>
-                <div class="ryans-section-bar">
-                    <h2 class="ryans-section-tag">{{ $settings['section_categories_title'] ?? 'Top Categories' }}</h2>
-                    <a href="{{ route('shop.index') }}" class="text-xs font-semibold text-[#72BF44] hover:underline pb-1.5">
-                        See all categories &rsaquo;
+            <section
+                x-data="{
+                    paused: false,
+                    rafId: null,
+                    start() {
+                        const track = this.$refs.catTrack;
+                        if (!track) return;
+                        const step = () => {
+                            if (!this.paused && track.scrollWidth > track.clientWidth) {
+                                track.scrollLeft += 0.65;
+                                const half = track.scrollWidth / 2;
+                                if (half > 0 && track.scrollLeft >= half) {
+                                    track.scrollLeft -= half;
+                                }
+                            }
+                            this.rafId = requestAnimationFrame(step);
+                        };
+                        this.rafId = requestAnimationFrame(step);
+                    },
+                    destroy() {
+                        if (this.rafId) cancelAnimationFrame(this.rafId);
+                    },
+                    nudge(dir) {
+                        const track = this.$refs.catTrack;
+                        if (!track) return;
+                        const half = track.scrollWidth / 2;
+                        if (dir < 0 && track.scrollLeft <= 10 && half > 0) {
+                            track.scrollLeft += half;
+                        }
+                        track.scrollBy({ left: dir * 240, behavior: 'smooth' });
+                    }
+                }"
+                x-init="start()"
+                @mouseenter="paused = true"
+                @mouseleave="paused = false"
+                @touchstart.passive="paused = true"
+                @touchend.passive="setTimeout(() => { paused = false; }, 1500)"
+            >
+                <div class="relative flex items-center justify-center mb-3.5 pb-2 border-b border-neutral-200">
+                    <div class="text-center">
+                        <h2 class="text-base sm:text-lg font-extrabold tracking-wide uppercase text-neutral-900">
+                            {{ $catHeading }}
+                        </h2>
+                        <span class="block mx-auto mt-1 h-[3px] w-12 rounded-full bg-[#72BF44]"></span>
+                    </div>
+                    <a href="{{ route('shop.index') }}" class="absolute right-0 bottom-2 text-xs font-semibold text-[#72BF44] hover:underline">
+                        See all &rsaquo;
                     </a>
                 </div>
-                <div class="flex md:grid {{ $catLgCols }} gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1">
-                    @foreach($categories as $index => $category)
-                        @php
-                            $grad = $chipGradients[$index % count($chipGradients)];
-                            $catImage = $category->imageUrl();
-                        @endphp
-                        <a href="{{ route('shop.index', ['category' => $category->slug]) }}" class="min-w-[122px] md:min-w-0 shrink-0 snap-start rounded-xl md:rounded-md {{ $catImage ? 'bg-white border border-neutral-200 hover:border-[#72BF44] text-neutral-900' : 'bg-gradient-to-br '.$grad.' text-white' }} px-3 py-3 md:py-4 flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md md:hover:-translate-y-0.5 transition">
-                            @if($catImage)
-                                <div class="w-16 h-16 md:w-20 md:h-20 mb-2 flex items-center justify-center overflow-hidden rounded-lg bg-white p-1">
-                                    <img src="{{ $catImage }}" alt="{{ $category->name }}" class="max-w-full max-h-full object-contain">
-                                </div>
-                            @else
-                                @include('components.category-icon', ['slug' => $category->slug, 'class' => 'w-6 h-6 md:w-7 md:h-7 mb-1'])
-                            @endif
-                            <span class="text-xs font-bold leading-tight">{{ $category->name }}</span>
-                            <span class="text-[10px] {{ $catImage ? 'text-neutral-500' : 'text-white/85' }} mt-0.5">{{ $category->products_count }} items</span>
-                        </a>
-                    @endforeach
+
+                <div class="relative group/cat">
+                    <button
+                        type="button"
+                        @click="nudge(-1)"
+                        aria-label="Scroll categories left"
+                        class="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-2 z-10 w-8 h-8 rounded-full bg-white border border-neutral-300 shadow-md text-neutral-800 hover:bg-[#72BF44] hover:text-white hover:border-[#72BF44] items-center justify-center text-lg font-bold transition cursor-pointer"
+                    >
+                        &#8249;
+                    </button>
+
+                    <div
+                        x-ref="catTrack"
+                        class="flex items-stretch gap-3 overflow-x-auto no-scrollbar py-1 px-0.5"
+                    >
+                        @foreach([1, 2] as $pass)
+                            @foreach($categories as $index => $category)
+                                @php
+                                    $grad = $chipGradients[$index % count($chipGradients)];
+                                    $catImage = $category->imageUrl();
+                                @endphp
+                                <a
+                                    href="{{ route('shop.index', ['category' => $category->slug]) }}"
+                                    @if($pass === 2) aria-hidden="true" tabindex="-1" @endif
+                                    class="w-[138px] sm:w-[162px] lg:w-[180px] shrink-0 rounded-xl md:rounded-md {{ $catImage ? 'bg-white border border-neutral-200 hover:border-[#72BF44] text-neutral-900' : 'bg-gradient-to-br '.$grad.' text-white' }} px-3 py-3.5 md:py-4 flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md hover:-translate-y-0.5 transition"
+                                >
+                                    @if($catImage)
+                                        <div class="w-16 h-16 md:w-20 md:h-20 mb-2 flex items-center justify-center overflow-hidden rounded-lg bg-white p-1">
+                                            <img src="{{ $catImage }}" alt="{{ $category->name }}" class="max-w-full max-h-full object-contain">
+                                        </div>
+                                    @else
+                                        @include('components.category-icon', ['slug' => $category->slug, 'class' => 'w-6 h-6 md:w-7 md:h-7 mb-1'])
+                                    @endif
+                                    <span class="text-xs font-bold leading-tight">{{ $category->name }}</span>
+                                    <span class="text-[10px] {{ $catImage ? 'text-neutral-500' : 'text-white/85' }} mt-0.5">{{ $category->products_count }} items</span>
+                                </a>
+                            @endforeach
+                        @endforeach
+                    </div>
+
+                    <button
+                        type="button"
+                        @click="nudge(1)"
+                        aria-label="Scroll categories right"
+                        class="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-2 z-10 w-8 h-8 rounded-full bg-white border border-neutral-300 shadow-md text-neutral-800 hover:bg-[#72BF44] hover:text-white hover:border-[#72BF44] items-center justify-center text-lg font-bold transition cursor-pointer"
+                    >
+                        &#8250;
+                    </button>
                 </div>
             </section>
         @endif
