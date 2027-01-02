@@ -55,19 +55,37 @@ class Category extends Model
 
     public function imageUrl(): ?string
     {
-        if (! $this->image) {
-            return null;
+        if ($this->image) {
+            if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+                return $this->image;
+            }
+
+            $normalized = ltrim($this->image, '/');
+            if (str_starts_with($normalized, 'images/')) {
+                return asset($normalized);
+            }
+
+            return Storage::disk('public')->url($this->image);
         }
 
-        if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
-            return $this->image;
+        $defaults = [
+            'laptops' => 'images/products/nt-ap-mba13m4.jpg',
+            'smartphones' => 'images/products/nt-sm-s25u512.jpg',
+            'monitors' => 'images/products/nt-sm-odg627.jpg',
+            'audio' => 'images/products/nt-sn-xm5blk.jpg',
+            'peripherals' => 'images/products/nt-lg-mxmech.jpg',
+            'components' => 'images/products/nt-amd-9800x3d.jpg',
+        ];
+
+        $slug = strtolower((string) $this->slug);
+        if (isset($defaults[$slug]) && is_file(public_path($defaults[$slug]))) {
+            return asset($defaults[$slug]);
         }
 
-        $normalized = ltrim($this->image, '/');
-        if (str_starts_with($normalized, 'images/')) {
-            return asset($normalized);
-        }
+        $firstProduct = $this->relationLoaded('products')
+            ? $this->products->first()
+            : $this->products()->active()->whereNotNull('thumbnail')->first();
 
-        return Storage::disk('public')->url($this->image);
+        return $firstProduct?->thumbnailUrl();
     }
 }

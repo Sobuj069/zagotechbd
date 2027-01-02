@@ -34,10 +34,13 @@ class BannerForm
                             ->default(1)
                             ->required(),
                         TextInput::make('title')
-                            ->required()
+                            ->label('Overlay Heading (Optional)')
                             ->maxLength(120)
-                            ->placeholder('e.g. Up to 20% Off'),
+                            ->placeholder('Leave blank for pure image banner')
+                            ->helperText('Leave Title, Badge & Button Text blank if your banner image already has text.')
+                            ->dehydrateStateUsing(fn (?string $state): string => trim((string) $state)),
                         TextInput::make('badge')
+                            ->label('Badge (Optional)')
                             ->maxLength(50)
                             ->placeholder('e.g. Winter Tech Fest'),
                         Select::make('badge_color')

@@ -15,11 +15,11 @@
 
         $slides = $heroBanners->isNotEmpty()
             ? $heroBanners->map(fn ($b) => [
-                'badge' => $b->badge,
+                'badge' => trim((string) $b->badge),
                 'badgeBg' => $b->badgeClasses(),
-                'title' => $b->title,
+                'title' => trim((string) $b->title),
                 'image' => $b->imageUrl() ?: asset('images/banners/hero-gaming.jpg'),
-                'ctaLabel' => $b->cta_label ?: 'Shop Now',
+                'ctaLabel' => trim((string) $b->cta_label),
                 'ctaUrl' => $b->cta_url ?: route('shop.index'),
             ])->values()->all()
             : [
@@ -105,6 +105,7 @@
             >
                 <div class="relative rounded overflow-hidden bg-neutral-950 text-white h-[195px] sm:h-[290px] lg:h-[365px] shadow-sm">
                     @foreach($slides as $idx => $slide)
+                        @php $hasOverlay = ($slide['badge'] !== '') || ($slide['title'] !== '') || ($slide['ctaLabel'] !== ''); @endphp
                         <a
                             href="{{ $slide['ctaUrl'] }}"
                             x-show="active === {{ $idx }}"
@@ -119,24 +120,30 @@
                         >
                             <img
                                 src="{{ $slide['image'] }}"
-                                alt="{{ $slide['title'] }}"
-                                class="absolute inset-0 w-full h-full object-cover object-right group-hover:scale-[1.02] transition duration-500"
+                                alt="{{ $slide['title'] ?: ($settings['site_name'] ?? 'Zagotechbd') }}"
+                                class="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-[1.02] transition duration-500"
                             >
-                            <div class="absolute inset-0 bg-gradient-to-r from-black/75 via-black/25 to-transparent pointer-events-none"></div>
+                            @if($hasOverlay)
+                                <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/20 to-transparent pointer-events-none"></div>
 
-                            <div class="relative z-10 max-w-[54%] sm:max-w-[44%]">
-                                @if($slide['badge'])
-                                    <span class="inline-block px-2 py-0.5 rounded-[2px] {{ $slide['badgeBg'] }} text-[10px] font-extrabold uppercase tracking-wider mb-1.5 sm:mb-2">
-                                        {{ $slide['badge'] }}
-                                    </span>
-                                @endif
-                                <h1 class="text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-tight drop-shadow-sm">
-                                    {{ $slide['title'] }}
-                                </h1>
-                                <span class="mt-2.5 sm:mt-4 inline-flex items-center px-3.5 py-1.5 sm:px-5 sm:py-2 rounded bg-[#72BF44] group-hover:bg-[#5EA632] text-white font-bold text-xs sm:text-sm transition shadow-sm">
-                                    {{ $slide['ctaLabel'] }} &rarr;
-                                </span>
-                            </div>
+                                <div class="relative z-10 max-w-[54%] sm:max-w-[44%]">
+                                    @if($slide['badge'])
+                                        <span class="inline-block px-2 py-0.5 rounded-[2px] {{ $slide['badgeBg'] }} text-[10px] font-extrabold uppercase tracking-wider mb-1.5 sm:mb-2">
+                                            {{ $slide['badge'] }}
+                                        </span>
+                                    @endif
+                                    @if($slide['title'])
+                                        <h1 class="text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-tight drop-shadow-sm">
+                                            {{ $slide['title'] }}
+                                        </h1>
+                                    @endif
+                                    @if($slide['ctaLabel'])
+                                        <span class="mt-2.5 sm:mt-4 inline-flex items-center px-3.5 py-1.5 sm:px-5 sm:py-2 rounded bg-[#72BF44] group-hover:bg-[#5EA632] text-white font-bold text-xs sm:text-sm transition shadow-sm">
+                                            {{ $slide['ctaLabel'] }} &rarr;
+                                        </span>
+                                    @endif
+                                </div>
+                            @endif
                         </a>
                     @endforeach
 
@@ -239,6 +246,16 @@
 
         {{-- 3. Top Categories --}}
         @if($showCategories)
+            @php
+                $catCount = $categories->count();
+                $catLgCols = match (true) {
+                    $catCount <= 4 => 'md:grid-cols-4',
+                    $catCount === 5 => 'md:grid-cols-5',
+                    $catCount === 6 => 'md:grid-cols-6',
+                    $catCount === 7 => 'md:grid-cols-4 lg:grid-cols-7',
+                    default => 'md:grid-cols-4 lg:grid-cols-8',
+                };
+            @endphp
             <section>
                 <div class="ryans-section-bar">
                     <h2 class="ryans-section-tag">{{ $settings['section_categories_title'] ?? 'Top Categories' }}</h2>
@@ -246,15 +263,15 @@
                         See all categories &rsaquo;
                     </a>
                 </div>
-                <div class="flex md:grid md:grid-cols-6 gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1">
+                <div class="flex md:grid {{ $catLgCols }} gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1">
                     @foreach($categories as $index => $category)
                         @php
                             $grad = $chipGradients[$index % count($chipGradients)];
                             $catImage = $category->imageUrl();
                         @endphp
-                        <a href="{{ route('shop.index', ['category' => $category->slug]) }}" class="min-w-[116px] md:min-w-0 shrink-0 snap-start rounded-xl md:rounded-md {{ $catImage ? 'bg-white border border-neutral-200 hover:border-[#72BF44] text-neutral-900' : 'bg-gradient-to-br '.$grad.' text-white' }} px-3 py-3 md:py-4 flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md md:hover:-translate-y-0.5 transition">
+                        <a href="{{ route('shop.index', ['category' => $category->slug]) }}" class="min-w-[122px] md:min-w-0 shrink-0 snap-start rounded-xl md:rounded-md {{ $catImage ? 'bg-white border border-neutral-200 hover:border-[#72BF44] text-neutral-900' : 'bg-gradient-to-br '.$grad.' text-white' }} px-3 py-3 md:py-4 flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md md:hover:-translate-y-0.5 transition">
                             @if($catImage)
-                                <div class="w-12 h-12 md:w-14 md:h-14 mb-1.5 flex items-center justify-center overflow-hidden rounded-lg bg-neutral-50 p-1">
+                                <div class="w-16 h-16 md:w-20 md:h-20 mb-2 flex items-center justify-center overflow-hidden rounded-lg bg-white p-1">
                                     <img src="{{ $catImage }}" alt="{{ $category->name }}" class="max-w-full max-h-full object-contain">
                                 </div>
                             @else
