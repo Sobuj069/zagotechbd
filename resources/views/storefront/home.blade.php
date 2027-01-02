@@ -103,7 +103,7 @@
                 @mouseleave="start()"
                 class="lg:col-span-8 min-w-0"
             >
-                <div class="relative w-full aspect-[21/10] rounded overflow-hidden bg-neutral-950 text-white shadow-sm">
+                <div class="relative w-full aspect-[12/5] rounded overflow-hidden bg-neutral-950 text-white shadow-sm">
                     @foreach($slides as $idx => $slide)
                         @php $hasOverlay = ($slide['badge'] !== '') || ($slide['title'] !== '') || ($slide['ctaLabel'] !== ''); @endphp
                         <a
@@ -118,18 +118,10 @@
                             @if($idx !== 0) x-cloak @endif
                             class="absolute inset-0 flex items-end sm:items-center p-4 sm:p-8 lg:p-10 group"
                         >
-                            {{-- Soft blurred backdrop prevents black bars if uploaded banner ratio differs --}}
-                            <img
-                                src="{{ $slide['image'] }}"
-                                alt=""
-                                aria-hidden="true"
-                                class="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
-                            >
-                            {{-- Crisp full-image layer: never clips logos or edges at any zoom level --}}
                             <img
                                 src="{{ $slide['image'] }}"
                                 alt="{{ $slide['title'] ?: ($settings['site_name'] ?? 'Zagotechbd') }}"
-                                class="absolute inset-0 w-full h-full object-contain object-center group-hover:scale-[1.015] transition duration-500"
+                                class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.015] transition duration-500"
                             >
                             @if($hasOverlay)
                                 <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/20 to-transparent pointer-events-none"></div>
@@ -184,14 +176,8 @@
                     <a href="{{ $promo['ctaUrl'] }}" class="group relative flex-1 min-h-0 rounded overflow-hidden bg-neutral-950 text-white p-4 flex items-end border border-neutral-800 hover:border-[#72BF44] transition">
                         <img
                             src="{{ $promo['image'] }}"
-                            alt=""
-                            aria-hidden="true"
-                            class="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
-                        >
-                        <img
-                            src="{{ $promo['image'] }}"
                             alt="{{ $promo['title'] ?: ($settings['site_name'] ?? 'Zagotechbd') }}"
-                            class="absolute inset-0 w-full h-full object-contain object-center group-hover:scale-[1.02] transition duration-500"
+                            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.02] transition duration-500"
                         >
                         @if($hasPromoOverlay)
                             <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none"></div>
